@@ -105,10 +105,10 @@ function Navbar() {
                             </Link>
 
                             <Link
-                                href="/sign-up"
+                                href="/register"
                                 className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg"
                             >
-                                Sign Up
+                                Register
                             </Link>
                         </>
                     ) : (
