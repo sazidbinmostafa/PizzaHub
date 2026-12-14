@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { redirect, usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
     ChevronDown,
@@ -15,32 +15,33 @@ import {
     UserRound,
     X,
 } from "lucide-react";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
+
+import { authClient } from "@/lib/auth-client";
 import ThemeToggler from "./ThemeToggler";
-
-type NavbarUser = {
-    name: string;
-    email: string;
-    image?: string;
-};
-
-const currentUser: NavbarUser | null = null;
+import { toast } from "sonner";
 
 function Navbar() {
     const pathname = usePathname();
+    const router = useRouter();
+
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-    const isLoggedIn = !!currentUser;
+    // Better Auth session
+    const { data: session, isPending } = authClient.useSession();
+
+    const user = session?.user;
 
     const navLinks = [
         { label: "Home", href: "/" },
@@ -54,9 +55,22 @@ function Navbar() {
 
     const closeMobileMenu = () => setMobileMenuOpen(false);
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        try {
+            const { error } = await authClient.signOut();
 
-        closeMobileMenu();
+            if (error) {
+                toast.error(error.message || "Logout Failed!");
+                return;
+            }
+            toast.success("Successfully Logged Out")
+            closeMobileMenu();
+            router.push("/");
+            router.refresh();
+        } catch (error) {
+            toast.error("Logout Failed! Try Again Later")
+            console.error("Logout failed:", error);
+        }
     };
 
     return (
@@ -96,9 +110,12 @@ function Navbar() {
 
                 {/* Desktop Authentication and Theme Toggler */}
                 <div className="flex items-center gap-3">
-                    <div className="hidden lg:flex"><ThemeToggler /></div>
+                    <div className="hidden lg:flex">
+                        <ThemeToggler />
+                    </div>
+
                     <div className="hidden items-center gap-3 lg:flex">
-                        {!isLoggedIn ? (
+                        {isPending ? null : !user ? (
                             <>
                                 <Link
                                     href="/sign-in"
@@ -116,6 +133,7 @@ function Navbar() {
                             </>
                         ) : (
                             <DropdownMenu>
+                                {/* Dropdown Trigger */}
                                 <DropdownMenuTrigger
                                     render={
                                         <Button
@@ -124,12 +142,12 @@ function Navbar() {
                                         />
                                     }
                                 >
-                                    {currentUser.image ? (
+                                    {user.image ? (
                                         <Image
                                             width={36}
                                             height={36}
-                                            src={currentUser.image}
-                                            alt={currentUser.name}
+                                            src={user.image}
+                                            alt={user.name}
                                             className="size-9 rounded-full object-cover"
                                         />
                                     ) : (
@@ -139,43 +157,60 @@ function Navbar() {
                                     )}
 
                                     <span className="max-w-28 truncate text-sm font-semibold">
-                                        {currentUser.name}
+                                        {user.name}
                                     </span>
 
                                     <ChevronDown className="size-4 text-muted-foreground" />
                                 </DropdownMenuTrigger>
 
+                                {/* Dropdown Content */}
                                 <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuLabel>
-                                        <p className="font-semibold">
-                                            {currentUser.name}
-                                        </p>
-                                        <p className="text-xs font-normal text-muted-foreground">
-                                            {currentUser.email}
-                                        </p>
-                                    </DropdownMenuLabel>
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuLabel className="flex items-center gap-2">
+                                            {user.image ? (
+                                                <Image
+                                                    width={36}
+                                                    height={36}
+                                                    src={user.image}
+                                                    alt={user.name}
+                                                    className="size-9 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                                    <UserRound className="size-5" />
+                                                </span>
+                                            )}
+                                            <div>
+                                                <p className="font-semibold">
+                                                    {user.name}
+                                                </p>
+
+                                                <p className="text-xs font-normal text-muted-foreground">
+                                                    {user.email}
+                                                </p>
+                                            </div>
+                                        </DropdownMenuLabel>
+                                    </DropdownMenuGroup>
 
                                     <DropdownMenuSeparator />
 
-                                    <DropdownMenuItem onClick={() => { redirect("/dashboard") }}
-                                    >
-                                        <LayoutDashboard className="mr-2 size-4" />
-                                        Dashboard
-                                    </DropdownMenuItem>
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/dashboard")}>
+                                            <LayoutDashboard className="mr-2 size-4" />Dashboard
+                                        </DropdownMenuItem>
 
-                                    <DropdownMenuItem onClick={() => { redirect("/profile") }}>
-                                        <Settings className="mr-2 size-4" />
-                                        Profile Settings
-                                    </DropdownMenuItem>
+                                        <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/profile")}>
+                                            <Settings className="mr-2 size-4" />Profile Settings
+                                        </DropdownMenuItem>
+                                    </DropdownMenuGroup>
 
                                     <DropdownMenuSeparator />
 
                                     <DropdownMenuItem
                                         onClick={handleLogout}
-                                        className="text-destructive focus:text-destructive"
+                                        className="text-destructive focus:text-destructive cursor-pointer"
                                     >
-                                        <LogOut className="mr-2 size-4" />
-                                        Logout
+                                        <LogOut className="mr-2 size-4" />Logout
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -184,8 +219,9 @@ function Navbar() {
                 </div>
 
                 {/* Mobile Menu Button and Theme Toggler */}
-                <div className="lg:hidden flex items-center gap-3">
+                <div className="flex items-center gap-3 lg:hidden">
                     <ThemeToggler />
+
                     <Button
                         variant="ghost"
                         size="icon"
@@ -212,6 +248,8 @@ function Navbar() {
                         className="overflow-hidden border-t border-border/60 bg-background lg:hidden"
                     >
                         <div className="mx-auto max-w-7xl space-y-2 px-5 py-5 md:px-8">
+
+                            {/* Mobile Links */}
                             {navLinks.map((link) => (
                                 <Link
                                     key={link.href}
@@ -226,7 +264,8 @@ function Navbar() {
                                 </Link>
                             ))}
 
-                            {!isLoggedIn ? (
+                            {/* Mobile Authentication */}
+                            {isPending ? null : !user ? (
                                 <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-4">
                                     <Link
                                         href="/sign-in"
@@ -237,22 +276,24 @@ function Navbar() {
                                     </Link>
 
                                     <Link
-                                        href="/sign-up"
+                                        href="/register"
                                         onClick={closeMobileMenu}
                                         className="rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground"
                                     >
-                                        Sign Up
+                                        Register
                                     </Link>
                                 </div>
                             ) : (
                                 <div className="space-y-2 border-t border-border/60 pt-4">
+
+                                    {/* User Information */}
                                     <div className="flex items-center gap-3 px-3 py-2">
-                                        {currentUser.image ? (
+                                        {user.image ? (
                                             <Image
                                                 width={40}
                                                 height={40}
-                                                src={currentUser.image}
-                                                alt={currentUser.name}
+                                                src={user.image}
+                                                alt={user.name}
                                                 className="size-10 rounded-full object-cover"
                                             />
                                         ) : (
@@ -263,14 +304,16 @@ function Navbar() {
 
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-semibold">
-                                                {currentUser.name}
+                                                {user.name}
                                             </p>
+
                                             <p className="truncate text-xs text-muted-foreground">
-                                                {currentUser.email}
+                                                {user.email}
                                             </p>
                                         </div>
                                     </div>
 
+                                    {/* Dashboard */}
                                     <Link
                                         href="/dashboard"
                                         onClick={closeMobileMenu}
@@ -280,6 +323,7 @@ function Navbar() {
                                         Dashboard
                                     </Link>
 
+                                    {/* Profile */}
                                     <Link
                                         href="/profile"
                                         onClick={closeMobileMenu}
@@ -289,12 +333,12 @@ function Navbar() {
                                         Profile Settings
                                     </Link>
 
+                                    {/* Logout */}
                                     <button
                                         onClick={handleLogout}
                                         className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-destructive hover:bg-destructive/10"
                                     >
-                                        <LogOut className="size-4" />
-                                        Logout
+                                        <LogOut className="size-4" />Logout
                                     </button>
                                 </div>
                             )}

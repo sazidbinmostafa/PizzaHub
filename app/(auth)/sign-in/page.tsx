@@ -17,6 +17,9 @@ import {
 
 import AuthHero from "@/components/shared/AuthHero";
 import { GoogleIcon } from "@/public/icons/icons";
+import { signIn } from "@/lib/auth-client";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 const containerVariants = {
     hidden: {},
@@ -46,13 +49,14 @@ export default function LoginPage() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
-    const handleLogin = async (
-        event: FormEvent<HTMLFormElement>
-    ) => {
+    const router = useRouter();
+
+    const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError("");
 
-        const formData = new FormData(event.currentTarget);
+        const form = event.currentTarget;
+        const formData = new FormData(form);
 
         const email = formData.get("email") as string;
         const password = formData.get("password") as string;
@@ -65,15 +69,26 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            // Connect Better Auth sign-in here.
-            console.log({
-                email,
-                password,
-                rememberMe,
-            });
-
-            setError("Login API is not connected yet.");
-        } finally {
+            const { error } = await signIn.email({
+                email: email,
+                password: password,
+                rememberMe: rememberMe,
+                callbackURL: "/"
+            })
+            if (error) {
+                toast.error(error.message || "Login Failed!")
+                return
+            }
+            toast.success("Login Successful!")
+            form.reset()
+            router.push("/")
+            router.refresh()
+        }
+        catch (error) {
+            console.log(error)
+            toast.error("Something went wrong. Please try again.")
+        }
+        finally {
             setLoading(false);
         }
     };
@@ -335,7 +350,7 @@ export default function LoginPage() {
                                         onClick={handleGoogleLogin}
                                         className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-border bg-background text-sm font-bold text-foreground shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-secondary hover:shadow-md"
                                     >
-                                        <GoogleIcon className="size-5"/>
+                                        <GoogleIcon className="size-5" />
                                         Continue with Google
                                     </button>
                                 </motion.div>
