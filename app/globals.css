@@ -68,49 +68,60 @@
 :root {
   color-scheme: light;
 
-  --radius: 0.75rem;
+  --radius: 0.85rem;
 
-  --background: #fffaf5;
-  --foreground: #242424;
+  /* Background */
+  --background: #FFF8F0;
+  --foreground: #2B1B15;
 
-  --card: #ffffff;
-  --card-foreground: #242424;
+  /* Cards */
+  --card: #FFFFFF;
+  --card-foreground: #2B1B15;
 
-  --popover: #ffffff;
-  --popover-foreground: #242424;
+  /* Popovers */
+  --popover: #FFFFFF;
+  --popover-foreground: #2B1B15;
 
-  --primary: #b93825;
-  --primary-foreground: #ffffff;
+  /* Primary - Flame Orange */
+  --primary: #E94F1B;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: #fff1e6;
-  --secondary-foreground: #422b1b;
+  /* Secondary - Warm Peach */
+  --secondary: #FCE9DC;
+  --secondary-foreground: #38251D;
 
-  --muted: #f5eee7;
-  --muted-foreground: #79716a;
+  /* Muted */
+  --muted: #F4ECE5;
+  --muted-foreground: #82736B;
 
-  --accent: #f4a340;
-  --accent-foreground: #422b1b;
+  /* Accent - Molten Gold */
+  --accent: #FFB02E;
+  --accent-foreground: #38200D;
 
-  --destructive: #dc2626;
+  /* Destructive */
+  --destructive: #DC2626;
 
-  --border: #eadfd5;
-  --input: #eadfd5;
-  --ring: #b93825;
+  /* Borders and Inputs */
+  --border: #EADCD1;
+  --input: #EADCD1;
+  --ring: #E94F1B;
 
-  --chart-1: #b93825;
-  --chart-2: #f4a340;
-  --chart-3: #4f8a5b;
-  --chart-4: #d97757;
-  --chart-5: #8064a2;
+  /* Charts */
+  --chart-1: #E94F1B;
+  --chart-2: #FFB02E;
+  --chart-3: #39845B;
+  --chart-4: #C75B35;
+  --chart-5: #8A5C9E;
 
-  --sidebar: #fffaf5;
-  --sidebar-foreground: #242424;
-  --sidebar-primary: #b93825;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fff1e6;
-  --sidebar-accent-foreground: #422b1b;
-  --sidebar-border: #eadfd5;
-  --sidebar-ring: #b93825;
+  /* Sidebar */
+  --sidebar: #FFF4E9;
+  --sidebar-foreground: #2B1B15;
+  --sidebar-primary: #E94F1B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FCE9DC;
+  --sidebar-accent-foreground: #873313;
+  --sidebar-border: #EADCD1;
+  --sidebar-ring: #E94F1B;
 }
 
 /* ========================================
@@ -120,47 +131,58 @@
 .dark {
   color-scheme: dark;
 
-  --background: #191715;
-  --foreground: #fffaf5;
+  /* Background */
+  --background: #171311;
+  --foreground: #FFF5EC;
 
-  --card: #24211e;
-  --card-foreground: #fffaf5;
+  /* Cards */
+  --card: #211A17;
+  --card-foreground: #FFF5EC;
 
-  --popover: #24211e;
-  --popover-foreground: #fffaf5;
+  /* Popovers */
+  --popover: #261D19;
+  --popover-foreground: #FFF5EC;
 
-  --primary: #ed684e;
-  --primary-foreground: #ffffff;
+  /* Primary - Consistent Flame Orange */
+  --primary: #E94F1B;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: #30251f;
-  --secondary-foreground: #fff1e6;
+  /* Secondary */
+  --secondary: #38251D;
+  --secondary-foreground: #FCE9DC;
 
-  --muted: #302c28;
-  --muted-foreground: #b7aaa0;
+  /* Muted */
+  --muted: #302722;
+  --muted-foreground: #B8A69A;
 
-  --accent: #f4a340;
-  --accent-foreground: #242424;
+  /* Accent - Consistent Molten Gold */
+  --accent: #FFB02E;
+  --accent-foreground: #38200D;
 
-  --destructive: #ef4444;
+  /* Destructive */
+  --destructive: #F87171;
 
-  --border: #40372f;
-  --input: #40372f;
-  --ring: #ed684e;
+  /* Borders and Inputs */
+  --border: #44332A;
+  --input: #44332A;
+  --ring: #E94F1B;
 
-  --chart-1: #ed684e;
-  --chart-2: #f4a340;
-  --chart-3: #6db77a;
-  --chart-4: #d98b6c;
-  --chart-5: #a78bca;
+  /* Charts */
+  --chart-1: #E94F1B;
+  --chart-2: #FFB02E;
+  --chart-3: #69B982;
+  --chart-4: #E78A65;
+  --chart-5: #B18ACB;
 
-  --sidebar: #211e1b;
-  --sidebar-foreground: #fffaf5;
-  --sidebar-primary: #ed684e;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #30251f;
-  --sidebar-accent-foreground: #fff1e6;
-  --sidebar-border: #40372f;
-  --sidebar-ring: #ed684e;
+  /* Sidebar */
+  --sidebar: #1D1714;
+  --sidebar-foreground: #FFF5EC;
+  --sidebar-primary: #E94F1B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #38251D;
+  --sidebar-accent-foreground: #FFE4D2;
+  --sidebar-border: #44332A;
+  --sidebar-ring: #E94F1B;
 }
 
 /* ========================================

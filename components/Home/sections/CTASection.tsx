@@ -41,7 +41,7 @@ export default function CTASection() {
 
                     <Link
                         href="/menu"
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-8 text-sm font-semibold text-primary transition-colors hover:bg-accent"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-8 text-sm font-semibold text-[#38251D] transition-colors hover:bg-accent"
                     >
                         Order Your Pizza
                         <ArrowRight className="size-4" />

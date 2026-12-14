@@ -34,10 +34,10 @@ export default function BenefitsSection() {
     return (
         <section className="mx-auto max-w-7xl px-5 py-20 md:px-8">
             <div className="mb-12 text-center">
-                <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+                <h2 className="text-3xl font-bold tracking-tight md:text-4xl cursor-default">
                     Why Choose PizzaHub?
                 </h2>
-                <p className="mt-3 text-muted-foreground">
+                <p className="mt-3 text-muted-foreground cursor-default">
                     Everything you need for a better pizza-ordering experience.
                 </p>
             </div>
@@ -85,11 +85,11 @@ export default function BenefitsSection() {
                                         <Icon className="size-7" />
                                     </div>
 
-                                    <h3 className="text-lg font-semibold">
+                                    <h3 className="text-lg font-semibold cursor-default">
                                         {benefit.title}
                                     </h3>
 
-                                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                                    <p className="mt-3 text-sm leading-6 text-muted-foreground cursor-default">
                                         {benefit.description}
                                     </p>
                                 </CardContent>

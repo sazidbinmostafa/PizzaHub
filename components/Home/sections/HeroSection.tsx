@@ -13,25 +13,44 @@ const headingWords = ["Discover", "Your"];
 export default function HeroSection() {
   return (
     <section className="relative isolate overflow-hidden bg-primary text-white">
-      {/* Background decoration */}
+      {/* Background decoration - Flame Theme */}
+
+      {/* Main orange glow */}
       <motion.div
         initial={{ opacity: 0, scale: 0.5 }}
-        animate={{ opacity: 0.15, scale: 1 }}
-        transition={{ duration: 1.5 }}
-        className="absolute -right-32 -top-32 size-125 rounded-full bg-primary/20 blur-[120px]"
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 1.5, ease: "easeOut" }}
+        className="pointer-events-none absolute -right-32 -top-32 size-125 rounded-full bg-primary/20 blur-[120px]"
       />
 
+      {/* Golden ambient glow */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: 0.7, scale: 1 }}
+        transition={{ duration: 2, delay: 0.3 }}
+        className="pointer-events-none absolute -bottom-40 -left-32 size-125 rounded-full bg-accent/15 blur-[130px]"
+      />
+
+      {/* Rotating pizza watermark */}
       <motion.div
         animate={{ rotate: 360 }}
         transition={{
-          duration: 35,
+          duration: 45,
           repeat: Infinity,
           ease: "linear",
         }}
-        className="absolute -bottom-20 -left-20 text-white/5"
+        className="pointer-events-none absolute -bottom-20 -left-20 text-primary/6"
       >
-        <Pizza size={350} />
+        <Pizza size={350} strokeWidth={1} />
       </motion.div>
+
+      {/* Subtle center glow */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 2, delay: 0.5 }}
+        className="pointer-events-none absolute left-1/2 top-1/2 size-100 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/6 blur-[110px]"
+      />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
         {/* Hero Content */}
@@ -72,7 +91,7 @@ export default function HeroSection() {
                 delay: 0.65,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="block text-[#F4A340]"
+              className="block text-accent"
             >
               Perfect Slice.
             </motion.span>
@@ -98,7 +117,7 @@ export default function HeroSection() {
             <motion.div whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.95 }}>
               <Link
                 href="/menu"
-                className="inline-flex h-12 items-center justify-center rounded-lg px-8 font-semibold text-primary shadow-lg shadow-red-950/30 transition-colors bg-accent backdrop-blur-xl"
+                className="inline-flex h-12 items-center justify-center rounded-lg px-8 font-semibold text-secondary shadow-lg shadow-red-950/30 transition-colors bg-accent backdrop-blur-xl"
               >
                 Explore Menu
                 <ArrowRight className="ml-2 size-4" />

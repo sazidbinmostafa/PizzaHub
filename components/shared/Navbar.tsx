@@ -26,6 +26,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
+import ThemeToggler from "./ThemeToggler";
 
 type NavbarUser = {
     name: string;
@@ -54,7 +55,7 @@ function Navbar() {
     const closeMobileMenu = () => setMobileMenuOpen(false);
 
     const handleLogout = () => {
-        
+
         closeMobileMenu();
     };
 
@@ -84,8 +85,8 @@ function Navbar() {
                             key={link.href}
                             href={link.href}
                             className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${isActive(link.href)
-                                    ? "bg-primary/10 text-primary"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                ? "bg-primary/10 text-primary"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                 }`}
                         >
                             {link.label}
@@ -93,106 +94,111 @@ function Navbar() {
                     ))}
                 </div>
 
-                {/* Desktop Authentication */}
-                <div className="hidden items-center gap-3 lg:flex">
-                    {!isLoggedIn ? (
-                        <>
-                            <Link
-                                href="/sign-in"
-                                className="rounded-full px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted"
-                            >
-                                Sign In
-                            </Link>
+                {/* Desktop Authentication and Theme Toggler */}
+                <div className="flex items-center gap-3">
+                    <div className="hidden lg:flex"><ThemeToggler /></div>
+                    <div className="hidden items-center gap-3 lg:flex">
+                        {!isLoggedIn ? (
+                            <>
+                                <Link
+                                    href="/sign-in"
+                                    className="rounded-full px-4 py-2 text-sm font-semibold transition-colors hover:bg-muted"
+                                >
+                                    Sign In
+                                </Link>
 
-                            <Link
-                                href="/register"
-                                className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg"
-                            >
-                                Register
-                            </Link>
-                        </>
-                    ) : (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={
-                                    <Button
-                                        variant="ghost"
-                                        className="flex h-auto items-center gap-2 rounded-full px-2 py-1.5"
-                                    />
-                                }
-                            >
-                                {currentUser.image ? (
-                                    <Image
-                                        width={36}
-                                        height={36}
-                                        src={currentUser.image}
-                                        alt={currentUser.name}
-                                        className="size-9 rounded-full object-cover"
-                                    />
-                                ) : (
-                                    <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                        <UserRound className="size-5" />
-                                    </span>
-                                )}
+                                <Link
+                                    href="/register"
+                                    className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                                >
+                                    Register
+                                </Link>
+                            </>
+                        ) : (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger
+                                    render={
+                                        <Button
+                                            variant="ghost"
+                                            className="flex h-auto items-center gap-2 rounded-full px-2 py-1.5"
+                                        />
+                                    }
+                                >
+                                    {currentUser.image ? (
+                                        <Image
+                                            width={36}
+                                            height={36}
+                                            src={currentUser.image}
+                                            alt={currentUser.name}
+                                            className="size-9 rounded-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                            <UserRound className="size-5" />
+                                        </span>
+                                    )}
 
-                                <span className="max-w-28 truncate text-sm font-semibold">
-                                    {currentUser.name}
-                                </span>
-
-                                <ChevronDown className="size-4 text-muted-foreground" />
-                            </DropdownMenuTrigger>
-
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuLabel>
-                                    <p className="font-semibold">
+                                    <span className="max-w-28 truncate text-sm font-semibold">
                                         {currentUser.name}
-                                    </p>
-                                    <p className="text-xs font-normal text-muted-foreground">
-                                        {currentUser.email}
-                                    </p>
-                                </DropdownMenuLabel>
+                                    </span>
 
-                                <DropdownMenuSeparator />
+                                    <ChevronDown className="size-4 text-muted-foreground" />
+                                </DropdownMenuTrigger>
 
-                                <DropdownMenuItem onClick={() => { redirect("/dashboard") }}
-                                >
-                                    <LayoutDashboard className="mr-2 size-4" />
-                                    Dashboard
-                                </DropdownMenuItem>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <DropdownMenuLabel>
+                                        <p className="font-semibold">
+                                            {currentUser.name}
+                                        </p>
+                                        <p className="text-xs font-normal text-muted-foreground">
+                                            {currentUser.email}
+                                        </p>
+                                    </DropdownMenuLabel>
 
-                                <DropdownMenuItem onClick={() => { redirect("/profile") }}>
-                                    <Settings className="mr-2 size-4" />
-                                    Profile Settings
-                                </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
 
-                                <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => { redirect("/dashboard") }}
+                                    >
+                                        <LayoutDashboard className="mr-2 size-4" />
+                                        Dashboard
+                                    </DropdownMenuItem>
 
-                                <DropdownMenuItem
-                                    onClick={handleLogout}
-                                    className="text-destructive focus:text-destructive"
-                                >
-                                    <LogOut className="mr-2 size-4" />
-                                    Logout
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
+                                    <DropdownMenuItem onClick={() => { redirect("/profile") }}>
+                                        <Settings className="mr-2 size-4" />
+                                        Profile Settings
+                                    </DropdownMenuItem>
+
+                                    <DropdownMenuSeparator />
+
+                                    <DropdownMenuItem
+                                        onClick={handleLogout}
+                                        className="text-destructive focus:text-destructive"
+                                    >
+                                        <LogOut className="mr-2 size-4" />
+                                        Logout
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
+                    </div>
                 </div>
 
-                {/* Mobile Menu Button */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="lg:hidden"
-                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-                    onClick={() => setMobileMenuOpen((prev) => !prev)}
-                >
-                    {mobileMenuOpen ? (
-                        <X className="size-5" />
-                    ) : (
-                        <Menu className="size-5" />
-                    )}
-                </Button>
+                {/* Mobile Menu Button and Theme Toggler */}
+                <div className="lg:hidden flex items-center gap-3">
+                    <ThemeToggler />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                        onClick={() => setMobileMenuOpen((prev) => !prev)}
+                    >
+                        {mobileMenuOpen ? (
+                            <X className="size-5" />
+                        ) : (
+                            <Menu className="size-5" />
+                        )}
+                    </Button>
+                </div>
             </nav>
 
             {/* Mobile Navigation */}
@@ -212,8 +218,8 @@ function Navbar() {
                                     href={link.href}
                                     onClick={closeMobileMenu}
                                     className={`block rounded-xl px-4 py-3 text-sm font-medium transition-colors ${isActive(link.href)
-                                            ? "bg-primary/10 text-primary"
-                                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        ? "bg-primary/10 text-primary"
+                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                                         }`}
                                 >
                                     {link.label}
