@@ -12,13 +12,13 @@ const headingWords = ["Discover", "Your"];
 
 export default function HeroSection() {
   return (
-    <section className="relative isolate overflow-hidden bg-[#241914] text-white">
+    <section className="relative isolate overflow-hidden bg-primary text-white">
       {/* Background decoration */}
       <motion.div
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: 0.15, scale: 1 }}
         transition={{ duration: 1.5 }}
-        className="absolute -right-32 -top-32 size-125 rounded-full bg-orange-500 blur-[120px]"
+        className="absolute -right-32 -top-32 size-125 rounded-full bg-primary/20 blur-[120px]"
       />
 
       <motion.div
@@ -98,7 +98,7 @@ export default function HeroSection() {
             <motion.div whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.95 }}>
               <Link
                 href="/menu"
-                className="inline-flex h-12 items-center justify-center rounded-lg bg-[#B93825] px-8 font-semibold text-white shadow-lg shadow-red-950/30 transition-colors hover:bg-[#982e1e]"
+                className="inline-flex h-12 items-center justify-center rounded-lg px-8 font-semibold text-primary shadow-lg shadow-red-950/30 transition-colors bg-accent backdrop-blur-xl"
               >
                 Explore Menu
                 <ArrowRight className="ml-2 size-4" />

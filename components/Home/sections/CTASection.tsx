@@ -7,7 +7,7 @@ import { ArrowRight, Pizza } from "lucide-react";
 export default function CTASection() {
     return (
         <section className="px-5 py-20 md:px-8">
-            <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#241914] px-6 py-16 text-center text-white md:px-12">
+            <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-primary px-6 py-16 text-center text-white md:px-12">
                 <Pizza className="mx-auto mb-5 size-12 text-[#F4A340]" />
 
                 <h2 className="text-3xl font-bold md:text-4xl">
@@ -36,12 +36,12 @@ export default function CTASection() {
                         duration: 0.8,
                         ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#241914] px-6 py-6 text-center text-white md:px-12"
+                    className="w-fit mx-auto my-5"
                 >
 
                     <Link
                         href="/menu"
-                        className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#B93825] px-8 text-sm font-medium text-white transition-colors hover:bg-[#982e1e]"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-accent px-8 text-sm font-semibold text-primary transition-colors hover:bg-accent"
                     >
                         Order Your Pizza
                         <ArrowRight className="size-4" />

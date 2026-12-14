@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 
 import AuthHero from "@/components/shared/AuthHero";
-import { SiGoogle } from "@icons-pack/react-simple-icons";
 import { GoogleIcon } from "@/lib/icons";
 
 type AccountRole = "customer" | "vendor";
@@ -183,28 +182,11 @@ export default function RegisterPage() {
 
                             <div className="absolute inset-x-0 top-0 h-1.5 bg-linear-to-r from-primary via-accent to-primary" />
 
-                            {/* Mobile logo */}
-
-                            <motion.div variants={itemVariants}>
-                                <Link
-                                    href="/"
-                                    className="mb-8 inline-flex items-center gap-2 lg:hidden"
-                                >
-                                    <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-                                        <Pizza size={24} />
-                                    </div>
-
-                                    <span className="text-2xl font-black tracking-tight text-foreground">
-                                        Pizza<span className="text-primary">Hub</span>
-                                    </span>
-                                </Link>
-                            </motion.div>
-
                             {/* Heading */}
 
                             <motion.div
                                 variants={itemVariants}
-                                className="mb-8"
+                                className="mb-5"
                             >
                                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-bold tracking-wide text-primary">
                                     <Sparkles size={14} />
@@ -212,10 +194,7 @@ export default function RegisterPage() {
                                 </div>
 
                                 <h1 className="font-serif text-3xl font-black leading-tight tracking-tight text-foreground sm:text-4xl">
-                                    Create Your{" "}
-                                    <span className="text-primary">
-                                        Account.
-                                    </span>
+                                    Create Your <span className="text-primary">Account</span>
                                 </h1>
 
                                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
@@ -632,7 +611,7 @@ export default function RegisterPage() {
                                     Already have an account?{" "}
 
                                     <Link
-                                        href="/login"
+                                        href="/sign-in"
                                         className="font-bold text-primary transition-colors hover:text-primary/80 hover:underline"
                                     >
                                         Sign in
