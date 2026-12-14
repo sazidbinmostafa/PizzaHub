@@ -18,7 +18,10 @@ import {
 } from "lucide-react";
 
 import AuthHero from "@/components/shared/AuthHero";
-import { GoogleIcon } from "@/lib/icons";
+import { GoogleIcon } from "@/public/icons/icons";
+import { signUp } from "@/lib/auth-client";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 type AccountRole = "customer" | "vendor";
 
@@ -44,6 +47,7 @@ const itemVariants = {
 };
 
 export default function RegisterPage() {
+
     const [role, setRole] = useState<AccountRole>("customer");
 
     const [showPassword, setShowPassword] = useState(false);
@@ -54,6 +58,8 @@ export default function RegisterPage() {
 
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+
+    const router = useRouter();
 
     // Password validation rules
     const passwordRules = [
@@ -84,13 +90,12 @@ export default function RegisterPage() {
         password === confirmPassword;
 
     // Registration handler
-    const handleRegister = async (
-        event: FormEvent<HTMLFormElement>
-    ) => {
+    const handleRegister = async ( event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError("");
-
-        const formData = new FormData(event.currentTarget);
+        
+        const form = event.currentTarget;
+        const formData = new FormData(form);
 
         const name = formData.get("name") as string;
         const email = formData.get("email") as string;
@@ -113,16 +118,28 @@ export default function RegisterPage() {
         setLoading(true);
 
         try {
-            // Connect Better Auth registration here.
-            console.log({
-                name,
-                email,
-                password,
-                role,
-            });
+            const { error } = await signUp.email({
+                name: name,
+                email: email,
+                password: password,
+                role: role,
+                callbackURL: "/",
+            })
+            if (error) {
+                toast.error(error.message || "Registration Failed!")
+                return
+            }
+            toast.success("Registration Successful!")
+            form.reset()
+            router.push("/")
+            router.refresh()
 
-            setError("Registration API is not connected yet.");
-        } finally {
+        }
+        catch (error) {
+            console.log(error)
+            toast.error("Something went wrong. Please try again.")
+        }
+        finally {
             setLoading(false);
         }
     };
@@ -313,11 +330,10 @@ export default function RegisterPage() {
                                                 <motion.div
                                                     key={rule.label}
                                                     layout
-                                                    className={`flex items-center gap-2 text-xs font-medium transition-colors ${
-                                                        rule.valid
-                                                            ? "text-green-600 dark:text-green-400"
-                                                            : "text-muted-foreground"
-                                                    }`}
+                                                    className={`flex items-center gap-2 text-xs font-medium transition-colors ${rule.valid
+                                                        ? "text-green-600 dark:text-green-400"
+                                                        : "text-muted-foreground"
+                                                        }`}
                                                 >
                                                     <AnimatePresence mode="wait">
                                                         <motion.span
@@ -378,13 +394,12 @@ export default function RegisterPage() {
                                             }}
                                             required
                                             autoComplete="new-password"
-                                            className={`${inputClasses} pr-12 ${
-                                                confirmPassword.length === 0
-                                                    ? ""
-                                                    : passwordsMatch
-                                                        ? "border-green-500 focus:border-green-500 focus:ring-green-500/10"
-                                                        : "border-destructive/60 focus:border-destructive focus:ring-destructive/10"
-                                            }`}
+                                            className={`${inputClasses} pr-12 ${confirmPassword.length === 0
+                                                ? ""
+                                                : passwordsMatch
+                                                    ? "border-green-500 focus:border-green-500 focus:ring-green-500/10"
+                                                    : "border-destructive/60 focus:border-destructive focus:ring-destructive/10"
+                                                }`}
                                         />
 
                                         <button
@@ -425,11 +440,10 @@ export default function RegisterPage() {
                                                     opacity: 0,
                                                     y: -5,
                                                 }}
-                                                className={`flex items-center gap-2 text-xs font-medium ${
-                                                    passwordsMatch
-                                                        ? "text-green-600 dark:text-green-400"
-                                                        : "text-destructive"
-                                                }`}
+                                                className={`flex items-center gap-2 text-xs font-medium ${passwordsMatch
+                                                    ? "text-green-600 dark:text-green-400"
+                                                    : "text-destructive"
+                                                    }`}
                                             >
                                                 {passwordsMatch ? (
                                                     <>
@@ -465,11 +479,10 @@ export default function RegisterPage() {
                                             type="button"
                                             onClick={() => setRole("customer")}
                                             aria-pressed={role === "customer"}
-                                            className={`${roleButtonClasses} ${
-                                                role === "customer"
-                                                    ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
-                                                    : "border-border bg-secondary/50 text-secondary-foreground hover:border-primary/50"
-                                            }`}
+                                            className={`${roleButtonClasses} ${role === "customer"
+                                                ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
+                                                : "border-border bg-secondary/50 text-secondary-foreground hover:border-primary/50"
+                                                }`}
                                         >
                                             {role === "customer" && (
                                                 <motion.div
@@ -497,11 +510,10 @@ export default function RegisterPage() {
                                             type="button"
                                             onClick={() => setRole("vendor")}
                                             aria-pressed={role === "vendor"}
-                                            className={`${roleButtonClasses} ${
-                                                role === "vendor"
-                                                    ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
-                                                    : "border-border bg-secondary/50 text-secondary-foreground hover:border-primary/50"
-                                            }`}
+                                            className={`${roleButtonClasses} ${role === "vendor"
+                                                ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
+                                                : "border-border bg-secondary/50 text-secondary-foreground hover:border-primary/50"
+                                                }`}
                                         >
                                             {role === "vendor" && (
                                                 <motion.div
@@ -597,7 +609,7 @@ export default function RegisterPage() {
                                         onClick={handleGoogleRegister}
                                         className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-sm font-bold text-foreground shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-secondary hover:shadow-md"
                                     >
-                                        <GoogleIcon className="size-5"/>
+                                        <GoogleIcon className="size-5" />
                                         Continue with Google
                                     </button>
                                 </motion.div>

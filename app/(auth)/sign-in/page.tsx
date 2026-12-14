@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import AuthHero from "@/components/shared/AuthHero";
-import { GoogleIcon } from "@/lib/icons";
+import { GoogleIcon } from "@/public/icons/icons";
 
 const containerVariants = {
     hidden: {},
