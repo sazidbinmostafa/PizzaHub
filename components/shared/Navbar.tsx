@@ -138,7 +138,7 @@ function Navbar() {
                                     render={
                                         <Button
                                             variant="ghost"
-                                            className="flex h-auto items-center gap-2 rounded-full px-2 py-1.5"
+                                            className="flex h-auto items-center gap-2 rounded-full px-2 py-1.5 bg-primary/5 backdrop-blur-3xl"
                                         />
                                     }
                                 >
