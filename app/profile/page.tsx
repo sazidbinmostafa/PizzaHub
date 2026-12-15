@@ -191,13 +191,7 @@ export default function Profile() {
                     </div>
 
                     <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                        {
-                            user.role === "vendor" ?
-                                <span>Restaurant Profile</span> :
-                                <span>Your Profile</span>
-
-                        }
-                        <span className="text-primary">.</span>
+                        Your Profile<span className="text-primary">.</span>
                     </h1>
 
                     <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
@@ -250,8 +244,6 @@ export default function Profile() {
                                         className="object-cover"
                                     />
                                 ) : (
-                                    user.role === "vendor" ? 
-                                    <Store size={"144px"} />:
                                     <UserRound size={"144px"} />
                                 )}
                             </div>
@@ -269,7 +261,7 @@ export default function Profile() {
 
                                 <div className="flex flex-wrap gap-3">
                                     <Link
-                                        href="/dashboard"
+                                        href={user?.role === "vendor" ? "/dashboard/vendor" : user?.role === "customer" ? "/dashboard/customer" : "/dashboard/admin"}
                                         className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-lg"
                                     >
                                         <LayoutDashboard size={16} />
@@ -302,15 +294,9 @@ export default function Profile() {
                                     Account Details
                                 </p>
 
-                                {
-                                    user.role === "vendor" ?
-                                        <h3 className="mt-2 text-xl font-bold">
-                                            Restaurant Information
-                                        </h3> :
-                                        <h3 className="mt-2 text-xl font-bold">
-                                            Personal Information
-                                        </h3>
-                                }
+                                <h3 className="mt-2 text-xl font-bold">
+                                    Personal Information
+                                </h3>
 
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     Your profile details associated with this
@@ -326,15 +312,9 @@ export default function Profile() {
                                     <div className="grid gap-5 sm:grid-cols-2">
                                         {/* Full Name */}
                                         <div className="space-y-2">
-                                            {
-                                                user.role === "vendor" ?
-                                                    <Label htmlFor="name">
-                                                        Resaurant Name
-                                                    </Label> :
-                                                    <Label htmlFor="name">
-                                                        Full Name
-                                                    </Label>
-                                            }
+                                            <Label htmlFor="name">
+                                                Full Name
+                                            </Label>
 
                                             <Input
                                                 id="name"
@@ -464,21 +444,10 @@ export default function Profile() {
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="rounded-2xl border border-border bg-muted/20 p-5 transition hover:border-primary/30">
                                         <div className="flex items-center gap-2 text-primary">
-                                            {
-                                                user.role === "vendor" ?
-                                                    <>
-                                                        <Store size={14} />
-                                                        <span className="text-sm font-semibold">
-                                                            Restaurant Name
-                                                        </span>
-                                                    </> :
-                                                    <>
-                                                        <UserRound size={14} />
-                                                        <span className="text-sm font-semibold">
-                                                            Full Name
-                                                        </span>
-                                                    </>
-                                            }
+                                            <UserRound size={14} />
+                                            <span className="text-sm font-semibold">
+                                                Full Name
+                                            </span>
                                         </div>
 
                                         <p className="mt-4 font-bold">

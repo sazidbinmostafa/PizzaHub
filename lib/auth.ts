@@ -33,25 +33,6 @@ export const auth = betterAuth({
                 defaultValue: false,
                 input: false,
             },
-
-            businessName: {
-                type: "string",
-                required: false,
-                input: false,
-            },
-
-            subscriptionPlan: {
-                type: ["free", "premium"],
-                required: false,
-                defaultValue: "free",
-                input: false,
-            },
-
-            subscriptionExpiresAt: {
-                type: "date",
-                required: false,
-                input: false,
-            },
         },
     },
 });

@@ -42,6 +42,7 @@ function Navbar() {
     const { data: session, isPending } = authClient.useSession();
 
     const user = session?.user;
+    const dashboardURL = user?.role === "vendor" ? "/dashboard/vendor" : user?.role === "customer" ? "/dashboard/customer" : "/dashboard/admin";
 
     const navLinks = [
         { label: "Home", href: "/" },
@@ -195,7 +196,7 @@ function Navbar() {
                                     <DropdownMenuSeparator />
 
                                     <DropdownMenuGroup>
-                                        <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/dashboard")}>
+                                        <DropdownMenuItem className="cursor-pointer" onClick={() => router.push(dashboardURL)}>
                                             <LayoutDashboard className="mr-2 size-4" />Dashboard
                                         </DropdownMenuItem>
 
@@ -315,7 +316,7 @@ function Navbar() {
 
                                     {/* Dashboard */}
                                     <Link
-                                        href="/dashboard"
+                                        href={dashboardURL}
                                         onClick={closeMobileMenu}
                                         className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm hover:bg-muted"
                                     >
