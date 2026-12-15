@@ -20,7 +20,7 @@ const steps = [
         description:
             "Discover mouthwatering pizzas from your favorite local restaurants. Find the perfect slice for your cravings.",
         icon: Search,
-        color: "bg-orange-500/10 text-orange-500",
+        color: "bg-primary/10 text-primary",
     },
     {
         number: "02",
@@ -36,7 +36,7 @@ const steps = [
         description:
             "Follow your order as it makes its way to you. Get ready to enjoy a fresh, hot, and delicious pizza!",
         icon: Pizza,
-        color: "bg-[#F4A340]/10 text-[#F4A340] ",
+        color: "bg-primary/10 text-primary ",
     },
 ];
 

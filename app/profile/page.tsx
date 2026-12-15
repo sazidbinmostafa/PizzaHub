@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "motion/react";
@@ -16,6 +16,7 @@ import {
     ShieldCheck,
     Camera,
     UtensilsCrossed,
+    Store,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -190,7 +191,13 @@ export default function Profile() {
                     </div>
 
                     <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                        Your Profile<span className="text-primary">.</span>
+                        {
+                            user.role === "vendor" ?
+                                <span>Restaurant Profile</span> :
+                                <span>Your Profile</span>
+
+                        }
+                        <span className="text-primary">.</span>
                     </h1>
 
                     <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
@@ -211,11 +218,18 @@ export default function Profile() {
                         <div className="absolute -right-16 -top-32 size-96 rounded-full border-45 border-white/10" />
                         <div className="absolute -bottom-48 left-1/4 size-96 rounded-full border-45 border-white/10" />
 
-                        <div className="absolute top-6 left-6 flex items-center gap-2 text-white/90 sm:bottom-8 sm:left-9">
-                            <UtensilsCrossed size={17} />
-                            <span className="text-xs font-bold uppercase tracking-[0.25em]">
-                                PizzaHub Member
-                            </span>
+                        <div className="absolute top-18 md:top-26 left-6 text-white/90 sm:bottom-8 sm:left-9">
+                            {
+                                user.role === "vendor" ?
+                                    <span className="text-xs font-bold uppercase tracking-[0.25em] flex items-center gap-2">
+                                        <Store size={17} />
+                                        PizzaHub Vendor
+                                    </span> :
+                                    <span className="text-xs font-bold uppercase tracking-[0.25em] flex items-center gap-2">
+                                        <UtensilsCrossed size={17} />
+                                        PizzaHub Member
+                                    </span>
+                            }
                         </div>
 
                         <div className="absolute right-6 top-6 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md sm:right-9 sm:top-8">
@@ -236,6 +250,8 @@ export default function Profile() {
                                         className="object-cover"
                                     />
                                 ) : (
+                                    user.role === "vendor" ? 
+                                    <Store size={"144px"} />:
                                     <UserRound size={"144px"} />
                                 )}
                             </div>
@@ -279,19 +295,25 @@ export default function Profile() {
                         {/* Divider */}
                         <div className="my-9 h-px bg-border" />
 
-                        {/* Personal Information */}
+                        {/* Profile Information */}
                         <div>
                             <div className="mb-6">
                                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
                                     Account Details
                                 </p>
 
-                                <h3 className="mt-2 text-xl font-bold">
-                                    Personal Information
-                                </h3>
+                                {
+                                    user.role === "vendor" ?
+                                        <h3 className="mt-2 text-xl font-bold">
+                                            Restaurant Information
+                                        </h3> :
+                                        <h3 className="mt-2 text-xl font-bold">
+                                            Personal Information
+                                        </h3>
+                                }
 
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Your personal details associated with this
+                                    Your profile details associated with this
                                     account.
                                 </p>
                             </div>
@@ -304,9 +326,15 @@ export default function Profile() {
                                     <div className="grid gap-5 sm:grid-cols-2">
                                         {/* Full Name */}
                                         <div className="space-y-2">
-                                            <Label htmlFor="name">
-                                                Full Name
-                                            </Label>
+                                            {
+                                                user.role === "vendor" ?
+                                                    <Label htmlFor="name">
+                                                        Resaurant Name
+                                                    </Label> :
+                                                    <Label htmlFor="name">
+                                                        Full Name
+                                                    </Label>
+                                            }
 
                                             <Input
                                                 id="name"
@@ -355,7 +383,6 @@ export default function Profile() {
                                                                 src={previewImage!}
                                                                 alt="Selected profile photo"
                                                                 fill
-                                                                unoptimized
                                                                 className="object-cover"
                                                             />
                                                         </div>
@@ -436,33 +463,38 @@ export default function Profile() {
                             ) : (
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="rounded-2xl border border-border bg-muted/20 p-5 transition hover:border-primary/30">
-                                        <div className="flex items-center gap-3 text-primary">
-                                            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10">
-                                                <UserRound size={19} />
-                                            </div>
-
-                                            <span className="text-sm font-semibold">
-                                                Full Name
-                                            </span>
+                                        <div className="flex items-center gap-2 text-primary">
+                                            {
+                                                user.role === "vendor" ?
+                                                    <>
+                                                        <Store size={14} />
+                                                        <span className="text-sm font-semibold">
+                                                            Restaurant Name
+                                                        </span>
+                                                    </> :
+                                                    <>
+                                                        <UserRound size={14} />
+                                                        <span className="text-sm font-semibold">
+                                                            Full Name
+                                                        </span>
+                                                    </>
+                                            }
                                         </div>
 
-                                        <p className="mt-4 wrap-break-words font-bold">
-                                            {user.name || "Not provided"}
+                                        <p className="mt-4 font-bold">
+                                            {user.name}
                                         </p>
                                     </div>
 
                                     <div className="rounded-2xl border border-border bg-muted/20 p-5 transition hover:border-primary/30">
-                                        <div className="flex items-center gap-3 text-primary">
-                                            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10">
-                                                <Mail size={19} />
-                                            </div>
-
+                                        <div className="flex items-center gap-2 text-primary">
+                                            <Mail size={14} />
                                             <span className="text-sm font-semibold">
                                                 Email Address
                                             </span>
                                         </div>
 
-                                        <p className="mt-4 break-all font-bold">
+                                        <p className="mt-4 font-bold">
                                             {user.email}
                                         </p>
                                     </div>

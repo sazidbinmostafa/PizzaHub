@@ -8,7 +8,7 @@ export default function CTASection() {
     return (
         <section className="px-5 py-20 md:px-8">
             <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-primary px-6 py-16 text-center text-white md:px-12">
-                <Pizza className="mx-auto mb-5 size-12 text-[#F4A340]" />
+                <Pizza className="mx-auto mb-5 size-12 text-accent" />
 
                 <h2 className="text-3xl font-bold md:text-4xl">
                     Ready for Your Next Slice?
