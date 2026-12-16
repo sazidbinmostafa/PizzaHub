@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -71,7 +71,7 @@ const generalItems = [
     },
 ];
 
-export default function VendorDashboardLayout({
+function VendorDashboardContent({
     children,
 }: {
     children: ReactNode;
@@ -120,7 +120,6 @@ export default function VendorDashboardLayout({
                                 <SheetTitle>PizzaHub Vendor Workspace</SheetTitle>
                             </SheetHeader>
 
-                            {/* Everything inside the drawer */}
                             <div className="flex h-full flex-col overflow-y-auto">
 
                                 {/* Logo */}
@@ -310,9 +309,29 @@ export default function VendorDashboardLayout({
             </header>
 
             {/* Dashboard Page Content */}
-            <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
+            <main className="mx-auto w-full max-w-400 p-4 sm:p-6 lg:p-8">
                 {children}
             </main>
         </div>
+    );
+}
+
+export default function VendorDashboardLayout({
+    children,
+}: {
+    children: ReactNode;
+}) {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen bg-background">
+                    <div className="h-18 border-b border-border" />
+                </div>
+            }
+        >
+            <VendorDashboardContent>
+                {children}
+            </VendorDashboardContent>
+        </Suspense>
     );
 }

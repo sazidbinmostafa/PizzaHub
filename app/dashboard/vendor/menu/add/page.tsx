@@ -40,10 +40,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 // categories list
 const categories = [
   "Pizza",
-  "Burger",
-  "Pasta",
-  "Chicken",
-  "Sandwich",
   "Appetizer",
   "Sides",
   "Dessert",
@@ -254,10 +250,6 @@ export default function AddMenuItemPage() {
 
     try {
       setLoading(true);
-
-      toast.loading("Uploading menu images...", {
-        id: "menu-upload",
-      });
 
       const imageUrls = await uploadImage();
 
@@ -641,7 +633,7 @@ export default function AddMenuItemPage() {
             </div>
 
             <div>
-              <h2 className="font-bold">Menu Item Image</h2>
+              <h2 className="font-bold">Menu Item Image *</h2>
               <p className="text-xs text-muted-foreground">
                 Make your food impossible to resist.
               </p>
@@ -679,6 +671,7 @@ export default function AddMenuItemPage() {
                   id="images"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  required
                   onChange={handleImageChange}
                   disabled={loading}
                   className="sr-only"

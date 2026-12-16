@@ -74,7 +74,7 @@ const quickActions = [
 
 export default function VendorDashboardPage() {
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 max-w-6xl mx-auto">
             {/* Welcome Banner */}
             <motion.section
                 initial={{ opacity: 0, y: 20 }}
