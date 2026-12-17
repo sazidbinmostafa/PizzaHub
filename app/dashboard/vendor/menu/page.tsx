@@ -49,7 +49,7 @@ interface MenuItem {
   description: string;
   price: number;
   location: string;
-  images: string[];
+  image: string;
   status: MenuStatus;
   createdAt?: string;
 }
@@ -122,13 +122,6 @@ function normalizeMenuItems(result: unknown): MenuItem[] {
     .map((item) => ({
       ...item,
       _id: String(item._id ?? ""),
-      images: Array.isArray(item.images)
-        ? item.images.filter(
-            (image): image is string => typeof image === "string"
-          )
-        : typeof item.images === "string" && item.images
-          ? [item.images]
-          : [],
     })) as MenuItem[];
 }
 
@@ -544,7 +537,7 @@ useEffect(() => {
             {filteredItems.map((item) => {
               const status = getStatusStyle(item.status);
               const StatusIcon = status.icon;
-              const imageUrl = item.images?.[0];
+              const imageUrl = item.image;
 
               return (
                 <article

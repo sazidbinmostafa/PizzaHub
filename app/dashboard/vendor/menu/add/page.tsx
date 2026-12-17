@@ -83,6 +83,7 @@ export default function AddMenuItemPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [businessName, setBusinessName] = useState<string>("")
 
   if (!isPending && !vendorId) {
     router.push("/sign-in")
@@ -116,10 +117,11 @@ export default function AddMenuItemPage() {
           setProfileStatus("exists");
 
           const restaurant = result;
+          const vendorName = result.businessName;
           const location = [restaurant.area, restaurant.city]
             .filter(Boolean)
             .join(", ");
-
+          setBusinessName(vendorName)
           setFormData((prev) => ({
             ...prev,
             location: location || restaurant.address || "",
@@ -251,7 +253,7 @@ export default function AddMenuItemPage() {
     try {
       setLoading(true);
 
-      const imageUrls = await uploadImage();
+      const imageUrl = await uploadImage();
 
       toast.loading("Creating your menu item...", {
         id: "menu-upload",
@@ -265,11 +267,12 @@ export default function AddMenuItemPage() {
         body: JSON.stringify({
           ...formData,
           vendorId,
+          vendorName: businessName,
           itemName: formData.itemName.trim(),
           description: formData.description.trim(),
           location: formData.location.trim(),
           price,
-          images: imageUrls,
+          image: imageUrl,
           status: "pending",
         }),
       });
