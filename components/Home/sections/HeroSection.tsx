@@ -126,7 +126,7 @@ export default function HeroSection() {
 
             <motion.div whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.95 }}>
               <Link
-                href="/sign-up"
+                href="/register"
                 className="inline-flex h-12 items-center justify-center rounded-lg border border-white/30 px-8 font-semibold text-white transition-colors hover:bg-white/10"
               >
                 Join PizzaHub

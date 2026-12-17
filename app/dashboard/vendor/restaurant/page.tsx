@@ -200,7 +200,7 @@ export default function RestaurantProfilePage() {
             return;
         }
 
-        if (!profile.businessName.trim() || !profile.email.trim() || !profile.phone.trim()) {
+        if (!profile.businessName.trim() || !profile.email.trim() || !profile.phone.trim() || !profile.description.trim()) {
             toast.error("Please complete the required restaurant details.");
             return;
         }
@@ -313,15 +313,15 @@ export default function RestaurantProfilePage() {
             {hasProfile && (
                 <div className="relative h-52 overflow-hidden rounded-2xl border bg-muted sm:h-64">
                     {
-                        profile.coverImage ? 
-                        <Image
-                        src={profile.coverImage}
-                        alt={`${profile.businessName} cover`}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 960px"
-                        className="object-cover"
-                    /> :
-                     <div className="bg-primary/10 backdrop-blur-3xl max-w-3xl"></div>
+                        profile.coverImage ?
+                            <Image
+                                src={profile.coverImage}
+                                alt={`${profile.businessName} cover`}
+                                fill
+                                sizes="(max-width: 768px) 100vw, 960px"
+                                className="object-cover"
+                            /> :
+                            <div className="bg-primary/10 backdrop-blur-3xl max-w-3xl"></div>
                     }
                     <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
                     <div className="absolute bottom-5 left-5 flex items-end gap-4">
@@ -368,8 +368,8 @@ export default function RestaurantProfilePage() {
                             <Input id="businessName" value={profile.businessName} onChange={(e) => updateField("businessName", e.target.value)} required disabled={!canEdit} placeholder="Enter restaurant name" />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <Textarea id="description" rows={4} value={profile.description} onChange={(e) => updateField("description", e.target.value)} disabled={!canEdit} placeholder="Tell customers about your restaurant..." />
+                            <Label htmlFor="description">Description *</Label>
+                            <Textarea id="description" required rows={4} value={profile.description} onChange={(e) => updateField("description", e.target.value)} disabled={!canEdit} placeholder="Tell customers about your restaurant..." />
                         </div>
                     </section>
                     {/* Restaurant photos */}
@@ -482,21 +482,58 @@ export default function RestaurantProfilePage() {
                     </section>
 
                     {/* Cuisine and hours */}
+                    {/* Cuisine Types */}
                     <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
                         <div>
                             <h2 className="text-lg font-semibold">Cuisine Types</h2>
-                            <p className="text-sm text-muted-foreground">Separate multiple cuisine types with commas.</p>
+                            <p className="text-sm text-muted-foreground">
+                                Select the pizza styles and cuisines your restaurant offers.
+                            </p>
                         </div>
-                        <Input
-                            aria-label="Cuisine types"
-                            value={profile.cuisineTypes.join(", ")}
-                            onChange={(e) => setProfile((current) => ({
-                                ...current,
-                                cuisineTypes: e.target.value.split(",").map((item) => item.trim()).filter(Boolean),
-                            }))}
-                            disabled={!canEdit}
-                            placeholder="Italian, Pizza, Desert"
-                        />
+
+                        <div className="flex flex-wrap gap-2">
+                            {[
+                                "Italian Pizza",
+                                "New York Style Pizza",
+                                "Vegetarian Pizza",
+                                "Italian Cuisine",
+                                "Mexican Cuisine",
+                                "Fast Food",
+                                "Pasta",
+                                "Sides & Appetizers",
+                                "Desserts",
+                            ].map((cuisine) => {
+                                const isSelected = profile.cuisineTypes.includes(cuisine);
+
+                                return (
+                                    <button
+                                        key={cuisine}
+                                        type="button"
+                                        disabled={!canEdit}
+                                        onClick={() =>
+                                            setProfile((current) => ({
+                                                ...current,
+                                                cuisineTypes: isSelected
+                                                    ? current.cuisineTypes.filter(
+                                                        (item) => item !== cuisine
+                                                    )
+                                                    : [...current.cuisineTypes, cuisine],
+                                            }))
+                                        }
+                                        className={`rounded-full border px-4 py-2 text-sm font-medium transition-all ${isSelected
+                                                ? "border-primary bg-primary text-primary-foreground"
+                                                : "border-border bg-background hover:border-primary hover:text-primary"
+                                            } ${!canEdit ? "cursor-default" : "cursor-pointer"}`}
+                                    >
+                                        {cuisine}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <p className="text-xs text-muted-foreground">
+                            {profile.cuisineTypes.length} cuisine(s) selected
+                        </p>
                     </section>
 
                     <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">

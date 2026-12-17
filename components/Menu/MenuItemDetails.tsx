@@ -303,9 +303,9 @@ export default function MenuItemDetailsClient({
                                     <p className="text-xs text-muted-foreground">
                                         Prepared by
                                     </p>
-                                    <p className="truncate text-sm font-bold">
+                                    <Link href={`/vendor/${item.vendorId}`} className="truncate text-sm font-bold">
                                         {vendorName}
-                                    </p>
+                                    </Link>
                                 </div>
                             </div>
 
