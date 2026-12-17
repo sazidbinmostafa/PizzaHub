@@ -64,6 +64,11 @@ const generalItems = [
         href: "/profile",
         icon: Settings,
     },
+    {
+        label: "Main Website",
+        href: "/",
+        icon: Globe,
+    },
 ];
 
 function VendorDashboardContent({

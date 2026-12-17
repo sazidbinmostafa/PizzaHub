@@ -223,7 +223,7 @@ useEffect(() => {
               Explore the menu
             </p>
             <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-              Delicious choices, one place
+              All Delicious Choices In One Place
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {loading

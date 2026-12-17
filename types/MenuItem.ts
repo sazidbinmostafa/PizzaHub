@@ -1,9 +1,13 @@
-export type VendorInfo = {
-  businessName?: string;
-  logo?: string;
-  city?: string;
-  area?: string;
-};
+interface Vendor {
+    businessName?: string;
+    description?: string;
+    logo?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    city?: string;
+    area?: string;
+}
 
 export type MenuItem = {
   _id: string;
@@ -16,5 +20,5 @@ export type MenuItem = {
   location: string;
   image: string;
   status: "pending" | "approved" | "rejected" | "inactive";
-  vendor?: VendorInfo | null;
+  vendor?: Vendor | null;
 };
