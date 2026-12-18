@@ -21,4 +21,5 @@ export type MenuItem = {
   image: string;
   status: "pending" | "approved" | "rejected" | "inactive";
   vendor?: Vendor | null;
+  createdAt: string | Date;
 };

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,12 +22,23 @@ import {
   UtensilsCrossed,
   X,
   XCircle,
+  Power,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -40,6 +52,7 @@ const categories = [
 ];
 
 type MenuStatus = "pending" | "approved" | "rejected" | "inactive";
+type StatusFilter = "all" | MenuStatus;
 
 interface MenuItem {
   _id: string;
@@ -54,8 +67,6 @@ interface MenuItem {
   createdAt?: string;
 }
 
-type StatusFilter = "all" | MenuStatus;
-
 function getStatusStyle(status: string) {
   switch (status) {
     case "approved":
@@ -65,6 +76,7 @@ function getStatusStyle(status: string) {
           "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
         icon: CheckCircle2,
       };
+
     case "rejected":
       return {
         label: "Rejected",
@@ -72,12 +84,15 @@ function getStatusStyle(status: string) {
           "border-destructive/20 bg-destructive/10 text-destructive",
         icon: XCircle,
       };
+
     case "inactive":
       return {
         label: "Inactive",
-        className: "border-border bg-muted text-muted-foreground",
-        icon: AlertCircle,
+        className:
+          "border-muted-foreground/20 bg-muted text-muted-foreground",
+        icon: Power,
       };
+
     default:
       return {
         label: "Pending",
@@ -95,6 +110,27 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
+function formatDate(date?: string) {
+  if (!date) return "Date unavailable";
+
+  // Supports dates already stored as MM-DD-YYYY.
+  if (/^\d{2}-\d{2}-\d{4}$/.test(date)) {
+    return date;
+  }
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return date;
+  }
+
+  return parsedDate.toLocaleDateString("en-US", {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -109,10 +145,7 @@ function normalizeMenuItems(result: unknown): MenuItem[] {
       items = result.data;
     } else if (Array.isArray(result.menuItems)) {
       items = result.menuItems;
-    } else if (
-      isRecord(result.data) &&
-      Array.isArray(result.data.menuItems)
-    ) {
+    } else if (isRecord(result.data) && Array.isArray(result.data.menuItems)) {
       items = result.data.menuItems;
     }
   }
@@ -120,9 +153,24 @@ function normalizeMenuItems(result: unknown): MenuItem[] {
   return items
     .filter(isRecord)
     .map((item) => ({
-      ...item,
       _id: String(item._id ?? ""),
-    })) as MenuItem[];
+      vendorId: String(item.vendorId ?? ""),
+      itemName: String(item.itemName ?? ""),
+      category: String(item.category ?? ""),
+      description: String(item.description ?? ""),
+      price: Number(item.price ?? 0),
+      location: String(item.location ?? ""),
+      image: String(item.image ?? ""),
+      status: (
+        ["pending", "approved", "rejected", "inactive"].includes(
+          String(item.status)
+        )
+          ? item.status
+          : "pending"
+      ) as MenuStatus,
+      createdAt: item.createdAt ? String(item.createdAt) : undefined,
+    }))
+    .filter((item) => item._id);
 }
 
 export default function VendorMenuPage() {
@@ -131,28 +179,32 @@ export default function VendorMenuPage() {
 
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  // Fetch every menu item belonging to this vendor.
   const fetchMenuItems = useCallback(async () => {
     if (!vendorId || !API_URL) return;
 
     try {
-      setLoading(true);
+      setRefreshing(true);
       setLoadError("");
 
-      const response = await fetch(
-        `${API_URL}/menu-items?vendorId=${encodeURIComponent(vendorId)}`
-      );
+      const response = await fetch(`${API_URL}/vendor/menu-items?vendorId=${encodeURIComponent(vendorId)}`);
 
       const contentType = response.headers.get("content-type");
+
       if (!contentType?.includes("application/json")) {
         const responseText = await response.text();
         console.error("Menu API response:", responseText);
+
         throw new Error(
           `Menu API returned an unexpected response (${response.status}).`
         );
@@ -167,6 +219,7 @@ export default function VendorMenuPage() {
       setItems(normalizeMenuItems(result));
     } catch (error) {
       console.error("Fetch vendor menu:", error);
+
       setLoadError(
         error instanceof Error
           ? error.message
@@ -174,25 +227,131 @@ export default function VendorMenuPage() {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [vendorId]);
 
-useEffect(() => {
-  if (isPending || !vendorId || !API_URL) return;
+  // Initial menu loading.
+  useEffect(() => {
+    if (isPending || !vendorId || !API_URL) return;
 
-  Promise.resolve().then(() => {
-    void fetchMenuItems();
-  });
-}, [isPending, vendorId, retryCount, fetchMenuItems]);
+    // Defer the initial state updates until after the effect.
+    Promise.resolve().then(() => {
+      void fetchMenuItems();
+    });
+  }, [isPending, vendorId, fetchMenuItems]);
 
+  // Activate / deactivate a menu item.
+  const handleStatusChange = async (item: MenuItem) => {
+    if (!vendorId || !API_URL) return;
+
+    const newStatus: MenuStatus =
+      item.status === "approved" ? "inactive" : "approved";
+
+    const actionText =
+      newStatus === "inactive" ? "deactivate" : "activate";
+
+    try {
+      setUpdatingId(item._id);
+
+      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(item._id)}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            vendorId,
+            status: newStatus,
+          }),
+        }
+      );
+
+      const contentType = response.headers.get("content-type");
+
+      const result = contentType?.includes("application/json")
+        ? await response.json()
+        : {};
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || `Failed to ${actionText} menu item.`
+        );
+      }
+
+      setItems((current) =>
+        current.map((entry) =>
+          entry._id === item._id
+            ? { ...entry, status: newStatus }
+            : entry
+        )
+      );
+
+      toast.success(
+        newStatus === "inactive"
+          ? "Menu item deactivated successfully."
+          : "Menu item activated successfully."
+      );
+    } catch (error) {
+      console.error("Update menu item status:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : `Could not ${actionText} menu item.`
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Delete menu item.
+  const handleDelete = async (item: MenuItem) => {
+
+    try {
+      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(item._id)}?vendorId=${encodeURIComponent(vendorId as string)}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      const contentType = response.headers.get("content-type");
+
+      const result = contentType?.includes("application/json")
+        ? await response.json()
+        : {};
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to delete menu item.");
+      }
+
+      setItems((current) =>
+        current.filter((entry) => entry._id !== item._id)
+      );
+
+      toast.success("Menu item deleted successfully.");
+    } catch (error) {
+      console.error("Delete menu item:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not delete menu item."
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // Search and filters.
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return items.filter((item) => {
       const matchesSearch =
         !query ||
-        item.itemName?.toLowerCase().includes(query) ||
-        item.description?.toLowerCase().includes(query);
+        item.itemName.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query);
 
       const matchesCategory =
         categoryFilter === "all" || item.category === categoryFilter;
@@ -204,6 +363,7 @@ useEffect(() => {
     });
   }, [items, search, categoryFilter, statusFilter]);
 
+  // Status counts.
   const counts = useMemo(
     () => ({
       all: items.length,
@@ -215,49 +375,46 @@ useEffect(() => {
     [items]
   );
 
-  const handleDelete = async (item: MenuItem) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${item.itemName}"? This action cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setDeletingId(item._id);
-
-      const response = await fetch(
-        `${API_URL}/menu-items/${encodeURIComponent(item._id)}?vendorId=${encodeURIComponent(vendorId || "")}`,
-        {
-          method: "DELETE",
-        }
-      );
-
-      const contentType = response.headers.get("content-type");
-      const result = contentType?.includes("application/json")
-        ? await response.json()
-        : {};
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to delete menu item.");
-      }
-
-      setItems((current) => current.filter((entry) => entry._id !== item._id));
-      toast.success("Menu item deleted successfully.");
-    } catch (error) {
-      console.error("Delete menu item:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Could not delete menu item."
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  };
+  const statCards = [
+    {
+      label: "Total Items",
+      value: counts.all,
+      icon: UtensilsCrossed,
+      style: "bg-primary/10 text-primary",
+    },
+    {
+      label: "Approved",
+      value: counts.approved,
+      icon: CheckCircle2,
+      style: "bg-emerald-500/10 text-emerald-600",
+    },
+    {
+      label: "Pending",
+      value: counts.pending,
+      icon: Clock3,
+      style: "bg-amber-500/10 text-amber-600",
+    },
+    {
+      label: "Rejected",
+      value: counts.rejected,
+      icon: XCircle,
+      style: "bg-destructive/10 text-destructive",
+    },
+    {
+      label: "Inactive",
+      value: counts.inactive,
+      icon: Power,
+      style: "bg-muted text-muted-foreground",
+    },
+  ];
 
   if (isPending) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
         <Loader2 className="size-9 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading your workspace...</p>
+        <p className="text-sm text-muted-foreground">
+          Loading your workspace...
+        </p>
       </div>
     );
   }
@@ -268,10 +425,13 @@ useEffect(() => {
         <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <ShoppingBag className="size-8" />
         </div>
+
         <h1 className="text-2xl font-black">Sign In Required</h1>
+
         <p className="max-w-sm text-sm text-muted-foreground">
           Please sign in to manage your restaurant menu.
         </p>
+
         <Link
           href="/sign-in"
           className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -286,7 +446,11 @@ useEffect(() => {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center text-center">
         <AlertCircle className="mb-5 size-12 text-destructive" />
-        <h1 className="text-2xl font-black">API URL Not Configured</h1>
+
+        <h1 className="text-2xl font-black">
+          API URL Not Configured
+        </h1>
+
         <p className="mt-3 text-sm text-muted-foreground">
           Set NEXT_PUBLIC_API_URL in your environment and restart the development server.
         </p>
@@ -296,6 +460,7 @@ useEffect(() => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
+
       {/* Heading */}
       <div className="space-y-5">
         <Link
@@ -318,64 +483,59 @@ useEffect(() => {
             </h1>
 
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Manage your restaurant&apos;s menu, update item details, and keep
-              track of approval status.
+              Manage your restaurant menu, control item availability, and
+              track your approval status.
             </p>
           </div>
 
-          <Link
-            href="/dashboard/vendor/menu/add"
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-colors hover:bg-primary/90"
-          >
-            <Plus className="mr-2 size-4" />
-            Add Menu Item
-            <ArrowRight className="ml-2 size-4" />
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void fetchMenuItems()}
+              disabled={refreshing}
+              className="h-12 rounded-xl px-4"
+            >
+              <RefreshCw
+                className={`mr-2 size-4 ${refreshing ? "animate-spin" : ""}`}
+              />
+              Refresh Menu
+            </Button>
+
+            <Link
+              href="/dashboard/vendor/menu/add"
+              className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-colors hover:bg-primary/90"
+            >
+              <Plus className="mr-2 size-4" />
+              Add Menu Item
+              <ArrowRight className="ml-2 size-4" />
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Overview */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          {
-            label: "Total Items",
-            value: counts.all,
-            icon: UtensilsCrossed,
-            style: "bg-primary/10 text-primary",
-          },
-          {
-            label: "Approved",
-            value: counts.approved,
-            icon: CheckCircle2,
-            style: "bg-emerald-500/10 text-emerald-600",
-          },
-          {
-            label: "Pending",
-            value: counts.pending,
-            icon: Clock3,
-            style: "bg-amber-500/10 text-amber-600",
-          },
-          {
-            label: "Rejected",
-            value: counts.rejected,
-            icon: XCircle,
-            style: "bg-destructive/10 text-destructive",
-          },
-        ].map((stat) => {
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {statCards.map((stat) => {
           const Icon = stat.icon;
+
           return (
             <div
               key={stat.label}
               className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className={`flex size-10 items-center justify-center rounded-xl ${stat.style}`}>
+                <div
+                  className={`flex size-10 items-center justify-center rounded-xl ${stat.style}`}
+                >
                   <Icon className="size-5" />
                 </div>
+
                 <span className="text-2xl font-black tabular-nums sm:text-3xl">
                   {stat.value}
                 </span>
               </div>
+
               <p className="mt-3 text-xs font-semibold text-muted-foreground sm:text-sm">
                 {stat.label}
               </p>
@@ -390,6 +550,7 @@ useEffect(() => {
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
               <h2 className="text-lg font-bold">Your Menu Items</h2>
+
               <p className="mt-1 text-xs text-muted-foreground">
                 {filteredItems.length} of {items.length} items displayed
               </p>
@@ -398,6 +559,7 @@ useEffect(() => {
             <div className="grid gap-3 sm:grid-cols-3 lg:w-[min(100%,680px)]">
               <div className="relative sm:col-span-1">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -413,6 +575,7 @@ useEffect(() => {
                 aria-label="Filter by category"
               >
                 <option value="all">All Categories</option>
+
                 {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
@@ -422,7 +585,9 @@ useEffect(() => {
 
               <select
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as StatusFilter)
+                }
                 className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 aria-label="Filter by status"
               >
@@ -435,6 +600,7 @@ useEffect(() => {
             </div>
           </div>
 
+          {/* Status filter buttons */}
           <div className="mt-4 flex flex-wrap gap-2">
             {(
               [
@@ -449,18 +615,19 @@ useEffect(() => {
                 key={value}
                 type="button"
                 onClick={() => setStatusFilter(value)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
-                  statusFilter === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-primary"
-                }`}
+                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${statusFilter === value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-primary"
+                  }`}
               >
-                {label} <span className="ml-1 opacity-75">{count}</span>
+                {label}
+                <span className="ml-1 opacity-75">{count}</span>
               </button>
             ))}
           </div>
         </div>
 
+        {/* Loading */}
         {loading ? (
           <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 sm:p-6">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -469,6 +636,7 @@ useEffect(() => {
                 className="overflow-hidden rounded-2xl border border-border"
               >
                 <div className="aspect-16/10 animate-pulse bg-muted" />
+
                 <div className="space-y-3 p-4">
                   <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
                   <div className="h-3 w-full animate-pulse rounded bg-muted" />
@@ -482,15 +650,21 @@ useEffect(() => {
             <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
               <AlertCircle className="size-7" />
             </div>
+
             <h3 className="font-bold">Unable to Load Menu</h3>
+
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
               {loadError}
             </p>
+
             <Button
-              onClick={() => setRetryCount((count) => count + 1)}
+              onClick={() => void fetchMenuItems()}
+              disabled={refreshing}
               className="mt-5 rounded-xl"
             >
-              <RefreshCw className="mr-2 size-4" />
+              <RefreshCw
+                className={`mr-2 size-4 ${refreshing ? "animate-spin" : ""}`}
+              />
               Try Again
             </Button>
           </div>
@@ -499,11 +673,14 @@ useEffect(() => {
             <div className="mb-5 flex size-20 items-center justify-center rounded-3xl bg-primary/10 text-primary">
               <ShoppingBag className="size-10" />
             </div>
+
             <h3 className="text-xl font-black">Your Menu Is Empty</h3>
+
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              You haven&apos;t added any menu items yet. Add your first delicious
-              creation and start building your restaurant menu.
+              You haven&apos;t added any menu items yet. Add your first
+              delicious creation and start building your restaurant menu.
             </p>
+
             <Link
               href="/dashboard/vendor/menu/add"
               className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -515,10 +692,13 @@ useEffect(() => {
         ) : filteredItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
             <Search className="mb-4 size-9 text-muted-foreground" />
+
             <h3 className="font-bold">No Matching Menu Items</h3>
+
             <p className="mt-1 text-sm text-muted-foreground">
               Try changing your search or filters.
             </p>
+
             <Button
               variant="outline"
               onClick={() => {
@@ -537,91 +717,185 @@ useEffect(() => {
             {filteredItems.map((item) => {
               const status = getStatusStyle(item.status);
               const StatusIcon = status.icon;
-              const imageUrl = item.image;
+
+              const isUpdating = updatingId === item._id;
+              const isDeleting = deletingId === item._id;
 
               return (
-                <article
-                  key={item._id}
-                  className="group overflow-hidden rounded-2xl border border-border bg-background transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
-                >
-                  <div className="relative aspect-16/10 overflow-hidden bg-muted">
-                    {imageUrl ? (
-                      <Image
-                        src={imageUrl}
-                        alt={item.itemName}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-muted-foreground">
-                        <ImageOff className="size-10" />
+                <>
+                  <article
+                    key={item._id}
+                    className="group overflow-hidden rounded-2xl border border-border bg-background transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+                  >
+                    {/* Image */}
+                    <div className="relative aspect-16/10 overflow-hidden bg-muted">
+                      {item.image ? (
+                        <Image
+                          src={item.image}
+                          alt={item.itemName}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className={`object-cover transition-transform duration-500 group-hover:scale-105 ${item.status === "inactive" ? "opacity-60" : ""
+                            }`}
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-muted-foreground">
+                          <ImageOff className="size-10" />
+                        </div>
+                      )}
+
+                      <div className="absolute left-3 top-3">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold backdrop-blur-md ${status.className}`}
+                        >
+                          <StatusIcon className="size-3.5" />
+                          {status.label}
+                        </span>
                       </div>
-                    )}
 
-                    <div className="absolute left-3 top-3">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold backdrop-blur-md ${status.className}`}>
-                        <StatusIcon className="size-3.5" />
-                        {status.label}
-                      </span>
+                      <div className="absolute right-3 top-3 rounded-full bg-black/65 px-3 py-1.5 text-sm font-black text-white backdrop-blur-sm">
+                        {formatPrice(Number(item.price) || 0)}
+                      </div>
                     </div>
 
-                    <div className="absolute right-3 top-3 rounded-full bg-black/65 px-3 py-1.5 text-sm font-black text-white backdrop-blur-sm">
-                      {formatPrice(Number(item.price) || 0)}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
+                    {/* Details */}
+                    <div className="space-y-4 p-4">
+                      <div>
                         <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                           {item.category || "Uncategorized"}
                         </p>
+
                         <h3 className="mt-1 line-clamp-1 text-base font-black">
                           {item.itemName}
                         </h3>
                       </div>
-                    </div>
 
-                    <p className="line-clamp-2 min-h-10 text-xs leading-relaxed text-muted-foreground">
-                      {item.description || "No description provided."}
-                    </p>
+                      <p className="line-clamp-2 min-h-10 text-xs leading-relaxed text-muted-foreground">
+                        {item.description || "No description provided."}
+                      </p>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-                      <span className="text-[11px] text-muted-foreground">
-                        {item.createdAt
-                          ? `Added ${new Date(item.createdAt).toLocaleDateString()}`
-                          : item.location || "Restaurant menu"}
-                      </span>
+                      {/* Availability information */}
+                      {item.status === "inactive" && (
+                        <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
+                          <Power className="size-3.5" />
+                          This item is currently unavailable to customers.
+                        </div>
+                      )}
 
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Link
-                          href={`/dashboard/vendor/menu/${item._id}/edit`}
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-input bg-background px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
-                        >
-                          <Pencil className="mr-1.5 size-3.5" />
-                          Edit
-                        </Link>
+                      {item.status === "pending" && (
+                        <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                          <Clock3 className="size-3.5" />
+                          Waiting for admin approval.
+                        </div>
+                      )}
 
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="outline"
-                          disabled={deletingId === item._id}
-                          onClick={() => void handleDelete(item)}
-                          aria-label={`Delete ${item.itemName}`}
-                          className="size-9 rounded-lg text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                        >
-                          {deletingId === item._id ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="size-4" />
-                          )}
-                        </Button>
+                      {item.status === "rejected" && (
+                        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                          <XCircle className="size-3.5" />
+                          This submission was rejected by admin.
+                        </div>
+                      )}
+
+                      {/* Date and actions */}
+                      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                        <span className="text-[11px] text-muted-foreground">
+                          Added {formatDate(item.createdAt)}
+                        </span>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Link
+                            href={`/dashboard/vendor/menu/${item._id}/edit`}
+                            className="inline-flex h-9 items-center justify-center rounded-lg border border-input bg-background px-3 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
+                          >
+                            <Pencil className="mr-1.5 size-3.5" />
+                            Edit
+                          </Link>
+
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            disabled={isDeleting}
+                            onClick={() => void setDeletingId(item._id)}
+                            aria-label={`Delete ${item.itemName}`}
+                            className="size-9 rounded-lg text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            {isDeleting ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-4" />
+                            )}
+                          </Button>
+                        </div>
                       </div>
+
+                      {/* Vendor availability controls */}
+                      {(item.status === "approved" ||
+                        item.status === "inactive") && (
+                          <Button
+                            type="button"
+                            variant={
+                              item.status === "approved" ? "outline" : "default"
+                            }
+                            disabled={isUpdating || isDeleting}
+                            onClick={() => void handleStatusChange(item)}
+                            className={`h-10 w-full rounded-xl font-bold ${item.status === "approved"
+                              ? "border-amber-500/30 text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
+                              : "bg-emerald-600 text-white hover:bg-emerald-700"
+                              }`}
+                          >
+                            {isUpdating ? (
+                              <>
+                                <Loader2 className="mr-2 size-4 animate-spin" />
+                                Updating...
+                              </>
+                            ) : item.status === "approved" ? (
+                              <>
+                                <Power className="mr-2 size-4" />
+                                Deactivate Item
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="mr-2 size-4" />
+                                Activate Item
+                              </>
+                            )}
+                          </Button>
+                        )}
                     </div>
-                  </div>
-                </article>
+                  </article>
+                  <AlertDialog
+                    open={!!deletingId}
+                    onOpenChange={(open) => !open && setDeletingId(null)}
+                  >
+                    <AlertDialogContent className="rounded-2xl">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Menu Item?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete{" "}
+                          <strong className="text-foreground">{item.itemName}</strong>?
+                          This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+
+                      <AlertDialogFooter>
+                        <AlertDialogCancel className="rounded-xl">
+                          Cancel
+                        </AlertDialogCancel>
+
+                        <AlertDialogAction
+                          onClick={() => {
+                            if (deletingId) void handleDelete(item);
+                            setDeletingId(null);
+                          }}
+                          className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </>
               );
             })}
           </div>
