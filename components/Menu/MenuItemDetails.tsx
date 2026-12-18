@@ -281,7 +281,7 @@ export default function MenuItemDetailsClient({
                         </div>
 
                         {/* Vendor Information */}
-                        <div className="mt-6 rounded-xl border border-border/60 bg-card p-4 sm:p-5">
+                        <Link href={`/vendor/${item.vendorId}`} className="mt-6 rounded-xl border border-border/60 bg-card p-4 sm:p-5 hover:bg-primary/10">
                             <div className="flex items-center gap-3">
                                 <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                                     {item.vendor?.logo ? (
@@ -303,9 +303,9 @@ export default function MenuItemDetailsClient({
                                     <p className="text-xs text-muted-foreground">
                                         Prepared by
                                     </p>
-                                    <Link href={`/vendor/${item.vendorId}`} className="truncate text-sm font-bold">
+                                    <p className="truncate text-sm font-bold">
                                         {vendorName}
-                                    </Link>
+                                    </p>
                                 </div>
                             </div>
 
@@ -314,7 +314,7 @@ export default function MenuItemDetailsClient({
                                     Restaurant information is not available.
                                 </p>
                             )}
-                        </div>
+                        </Link>
 
                         {/* Order Section */}
                         <div className="mt-6 rounded-xl border border-border/60 bg-muted/30 p-4 sm:p-5">
