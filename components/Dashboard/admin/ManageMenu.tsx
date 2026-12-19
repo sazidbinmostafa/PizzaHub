@@ -18,19 +18,21 @@ import {
     Store,
     Filter,
     AlertCircle,
+    Triangle,
+    TriangleAlert,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { MenuItem } from "@/types/MenuItem";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -282,7 +284,7 @@ export default function ManageMenu() {
     ];
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-8 max-w-7xl mx-auto px-5">
 
             {/* Page Heading */}
             <motion.div
@@ -447,8 +449,8 @@ export default function ManageMenu() {
                                     type="button"
                                     onClick={() => setStatusFilter(option.value)}
                                     className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition ${active
-                                            ? "border-primary bg-primary text-primary-foreground"
-                                            : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                                        ? "border-primary bg-primary text-primary-foreground"
+                                        : "border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground"
                                         }`}
                                 >
                                     {option.label}
@@ -479,20 +481,55 @@ export default function ManageMenu() {
                 </div>
 
                 {loading ? (
-                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                        {[1, 2, 3, 4, 5, 6].map((item) => (
-                            <div
-                                key={item}
-                                className="overflow-hidden rounded-2xl border border-border bg-card"
-                            >
-                                <div className="aspect-16/10 animate-pulse bg-muted" />
-                                <div className="space-y-3 p-5">
-                                    <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-                                    <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-                                    <div className="h-10 animate-pulse rounded bg-muted" />
-                                </div>
+                    <div key={"loading"} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
                             </div>
-                        ))}
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
+                            </div>
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
+                            </div>
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
+                            </div>
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
+                            </div>
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                            <div className="aspect-16/10 animate-pulse bg-muted" />
+                            <div className="space-y-3 p-5">
+                                <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
+                                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+                                <div className="h-10 animate-pulse rounded bg-muted" />
+                            </div>
+                        </div>
                     </div>
                 ) : filteredItems.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-5 py-16 text-center">
@@ -532,7 +569,7 @@ export default function ManageMenu() {
                             const imageUrl = item.image;
 
                             return (
-                                <>
+                                <div key={item._id}>
                                     <motion.article
                                         key={item._id}
                                         initial={{ opacity: 0, y: 15 }}
@@ -650,26 +687,23 @@ export default function ManageMenu() {
                                                         type="button"
                                                         disabled={updatingId === item._id}
                                                         onClick={() =>
-                                                            handleStatusChange(item._id, "inactive")
+                                                            handleStatusChange(item._id, "rejected")
                                                         }
-                                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2.5 text-xs font-bold text-muted-foreground transition hover:border-amber-500/30 hover:bg-amber-500/5 hover:text-amber-600 disabled:opacity-50"
+                                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-500 transition hover:bg-yellow-500/20 disabled:opacity-50"
                                                     >
-                                                        <EyeOff className="size-3.5" />
-                                                        Deactivate
+                                                        <TriangleAlert className="size-3.5" />
+                                                            Reject Approval
                                                     </button>
                                                 )}
 
                                                 {item.status === "inactive" && (
                                                     <button
                                                         type="button"
-                                                        disabled={updatingId === item._id}
-                                                        onClick={() =>
-                                                            handleStatusChange(item._id, "approved")
-                                                        }
-                                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-green-700 disabled:opacity-50"
+                                                        disabled
+                                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2.5 text-xs font-bold text-muted-foreground transition cursor-not-allowed"
                                                     >
-                                                        <Check className="size-3.5" />
-                                                        Activate
+                                                        <TriangleAlert className="size-3.5" />
+                                                        Inactive
                                                     </button>
                                                 )}
 
@@ -740,7 +774,7 @@ export default function ManageMenu() {
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
                                     </AlertDialog>
-                                </>
+                                </div>
                             );
                         })}
                     </div>

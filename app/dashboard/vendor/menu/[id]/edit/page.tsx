@@ -159,37 +159,23 @@ export default function EditMenuItemPage() {
 
         let active = true;
 
-        fetch(`${API_URL}/menu-items?vendorId=${encodeURIComponent(vendorId)}`,
-            { headers: { Accept: "application/json" } },)
+        fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`)
             .then(res => res.json())
-            .then((result) => {
-                if (!active) return;
-
-                const found = getMenuItems(result).find(
-                    (menuItem) => menuItem._id === itemId,
-                );
-
-                if (!found) {
-                    setItem(null);
-                    toast.error("Menu item not found.");
-                    return;
+            .then(result => {
+                if(!result){
+                    toast.error("No Item Found")
+                    return
                 }
-
-                if (found.vendorId && found.vendorId !== vendorId) {
-                    setItem(null);
-                    toast.error("You are not allowed to edit this menu item.");
-                    return;
-                }
-
-                setItem(found);
+                setItem(result);
+                setExistingImage(result.image)
                 setForm({
-                    itemName: found.itemName,
-                    category: found.category,
-                    description: found.description,
-                    price: String(found.price),
-                    location: found.location,
-                });
-                setExistingImage(found.images[0] ?? null);
+                    itemName: result.itemName,
+                    category: result.category,
+                    description: result.description,
+                    price: String(result.price),
+                    location: result.location,
+                })
+
             })
             .catch((error: unknown) => {
                 if (active) {
@@ -316,7 +302,7 @@ export default function EditMenuItemPage() {
             };
 
             const response = await fetch(
-                `${API_URL}/menu-items/${encodeURIComponent(itemId)}`,
+                `${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`,
                 {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
@@ -542,8 +528,8 @@ export default function EditMenuItemPage() {
                                 <Save className="mr-2 size-4" />
                             )}
                             {saving || uploading
-                                    ? "Saving Changes..."
-                                    : "Save Changes"}
+                                ? "Saving Changes..."
+                                : "Save Changes"}
                         </Button>
                     </div>
                 </div>

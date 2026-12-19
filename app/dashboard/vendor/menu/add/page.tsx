@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
+import { getMenuItemsCount } from "@/app/api/application";
 
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -104,7 +105,6 @@ export default function AddMenuItemPage() {
         const response = await fetch(
           `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`
         );
-
         const result = await response.json();
 
         if (!response.ok) {
@@ -249,56 +249,75 @@ export default function AddMenuItemPage() {
       return;
     }
 
+    const menuCountResult = await getMenuItemsCount(`vendorId=${vendorId}`)
 
-    try {
-      setLoading(true);
+    // Check Menu Items Count and And Vendor Membership Status \\
+    if (menuCountResult.count >= 3) {
+      toast.error("Upgrade your Plan to Add more items")
+      router.push("/dashboard/vendor/subscription")
+      return
+    }
+    
+    else {
+      try {
+        setLoading(true);
 
-      const imageUrl = await uploadImage();
+        const imageUrl = await uploadImage();
 
-      toast.loading("Creating your menu item...", {
-        id: "menu-upload",
-      });
+        toast.loading("Creating your menu item...", {
+          id: "menu-upload",
+        });
 
-      const response = await fetch(`${API_URL}/menu-items`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...formData,
-          vendorId,
-          vendorName: businessName,
-          itemName: formData.itemName.trim(),
-          description: formData.description.trim(),
-          location: formData.location.trim(),
-          price,
-          image: imageUrl,
-          status: "pending",
-        }),
-      });
+        const response = await fetch(`${API_URL}/menu-items`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...formData,
+            vendorId,
+            vendorName: businessName,
+            itemName: formData.itemName.trim(),
+            description: formData.description.trim(),
+            location: formData.location.trim(),
+            price,
+            image: imageUrl,
+            status: "pending",
+          }),
+        });
 
-      const result = await response.json();
+        const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to create menu item.");
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to create menu item.");
+        }
+
+        toast.success("Menu item submitted successfully!", {
+          id: "menu-upload",
+          description: "Your item is now awaiting admin approval.",
+        });
+        setFormData({
+          itemName: "",
+          category: "",
+          description: "",
+          price: "",
+          location: "",
+        })
+        setSelectedImage(null);
+        setPreviewImage(null);
+
+        router.push("/dashboard/vendor/menu");
+        router.refresh();
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong. Please try again.",
+          { id: "menu-upload" }
+        );
+      } finally {
+        setLoading(false);
       }
-
-      toast.success("Menu item submitted successfully!", {
-        id: "menu-upload",
-        description: "Your item is now awaiting admin approval.",
-      });
-
-      router.push("/dashboard/vendor/menu");
-      router.refresh();
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again.",
-        { id: "menu-upload" }
-      );
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -628,7 +647,7 @@ export default function AddMenuItemPage() {
           </div>
         </section>
 
-        {/* Menu Images */}
+        {/* Menu Image */}
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="flex items-center gap-3 border-b border-border px-5 py-5 sm:px-7">
             <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -649,7 +668,7 @@ export default function AddMenuItemPage() {
             {!previewImage ?
               // Upload Field
               (<label
-                htmlFor="images"
+                htmlFor="image"
                 className={cn(
                   "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-background px-5 py-10 text-center transition-all hover:border-primary/50 hover:bg-primary/5",
                   (loading) &&
@@ -660,7 +679,7 @@ export default function AddMenuItemPage() {
                   <ImagePlus className="size-7" />
                 </div>
 
-                <h3 className="font-bold">Click to upload food images</h3>
+                <h3 className="font-bold">Click to upload food image</h3>
 
                 <p className="mt-1 text-xs text-muted-foreground">
                   PNG, JPG, WEBP · Maximum 5MB
@@ -671,7 +690,7 @@ export default function AddMenuItemPage() {
                 </p>
 
                 <input
-                  id="images"
+                  id="image"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   required

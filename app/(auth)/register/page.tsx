@@ -123,7 +123,6 @@ export default function RegisterPage() {
                 email: email,
                 password: password,
                 role: role,
-                callbackURL: "/",
             })
             if (error) {
                 toast.error(error.message || "Registration Failed!")

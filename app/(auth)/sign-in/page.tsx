@@ -73,7 +73,6 @@ export default function LoginPage() {
                 email: email,
                 password: password,
                 rememberMe: rememberMe,
-                callbackURL: "/"
             })
             if (error) {
                 toast.error(error.message || "Login Failed!")
@@ -198,7 +197,7 @@ export default function LoginPage() {
                                             id="email"
                                             name="email"
                                             type="email"
-                                            placeholder="you@example.com"
+                                            placeholder="Your Email Address"
                                             required
                                             autoComplete="email"
                                             className={inputClasses}

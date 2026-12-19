@@ -186,6 +186,7 @@ export default function VendorMenuPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
+  const [deletingItemName, setDeletingItemName] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
@@ -306,14 +307,15 @@ export default function VendorMenuPage() {
   };
 
   // Delete menu item.
-  const handleDelete = async (item: MenuItem) => {
+  const handleDelete = async () => {
 
     try {
-      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(item._id)}?vendorId=${encodeURIComponent(vendorId as string)}`,
+      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(deletingId as string)}?vendorId=${encodeURIComponent(vendorId as string)}`,
         {
           method: "DELETE",
         }
       );
+      console.log()
 
       const contentType = response.headers.get("content-type");
 
@@ -326,7 +328,7 @@ export default function VendorMenuPage() {
       }
 
       setItems((current) =>
-        current.filter((entry) => entry._id !== item._id)
+        current.filter((entry) => entry._id !== deletingId)
       );
 
       toast.success("Menu item deleted successfully.");
@@ -629,21 +631,62 @@ export default function VendorMenuPage() {
 
         {/* Loading */}
         {loading ? (
-          <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 sm:p-6">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="overflow-hidden rounded-2xl border border-border"
-              >
-                <div className="aspect-16/10 animate-pulse bg-muted" />
+          <div key={vendorId} className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 sm:p-6">
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
 
-                <div className="space-y-3 p-4">
-                  <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-                  <div className="h-3 w-full animate-pulse rounded bg-muted" />
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-                </div>
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
               </div>
-            ))}
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
+
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
+
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
+
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
+
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="aspect-16/10 animate-pulse bg-muted" />
+
+              <div className="space-y-3 p-4">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            
           </div>
         ) : loadError ? (
           <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
@@ -722,7 +765,7 @@ export default function VendorMenuPage() {
               const isDeleting = deletingId === item._id;
 
               return (
-                <>
+                <div key={item._id}>
                   <article
                     key={item._id}
                     className="group overflow-hidden rounded-2xl border border-border bg-background transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
@@ -799,7 +842,7 @@ export default function VendorMenuPage() {
                       {/* Date and actions */}
                       <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                         <span className="text-[11px] text-muted-foreground">
-                          Added {formatDate(item.createdAt)}
+                          Added On: {formatDate(item.createdAt)}
                         </span>
 
                         <div className="flex shrink-0 items-center gap-2">
@@ -816,7 +859,10 @@ export default function VendorMenuPage() {
                             size="icon"
                             variant="outline"
                             disabled={isDeleting}
-                            onClick={() => void setDeletingId(item._id)}
+                            onClick={() => {
+                              void setDeletingId(item._id) 
+                              void setDeletingItemName(item.itemName)
+                            }}
                             aria-label={`Delete ${item.itemName}`}
                             className="size-9 rounded-lg text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
                           >
@@ -873,7 +919,7 @@ export default function VendorMenuPage() {
                         <AlertDialogTitle>Delete Menu Item?</AlertDialogTitle>
                         <AlertDialogDescription>
                           Are you sure you want to delete{" "}
-                          <strong className="text-foreground">{item.itemName}</strong>?
+                          <strong className="text-foreground">{deletingItemName}</strong>?
                           This action cannot be undone.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -885,7 +931,7 @@ export default function VendorMenuPage() {
 
                         <AlertDialogAction
                           onClick={() => {
-                            if (deletingId) void handleDelete(item);
+                            if (deletingId) void handleDelete();
                             setDeletingId(null);
                           }}
                           className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -895,7 +941,7 @@ export default function VendorMenuPage() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                </>
+                </div>
               );
             })}
           </div>
