@@ -2,16 +2,21 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-
-type ThemeProviderProps = {
-  children: React.ReactNode;
-};
+import type { ThemeProviderProps } from "next-themes";
 
 export function ThemeProvider({
   children,
+  ...props
 }: ThemeProviderProps) {
+  const scriptProps =
+    typeof window === "undefined"
+      ? undefined
+      : { type: "application/json" as const };
+
   return (
     <NextThemesProvider
+      {...props}
+      scriptProps={scriptProps}
       attribute="class"
       defaultTheme="dark"
       enableSystem={false}

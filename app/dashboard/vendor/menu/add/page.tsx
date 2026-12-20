@@ -254,7 +254,7 @@ export default function AddMenuItemPage() {
     // Check Menu Items Count and And Vendor Membership Status \\
     if (menuCountResult.count >= 3) {
       toast.error("Upgrade your Plan to Add more items")
-      router.push("/dashboard/vendor/subscription")
+      router.push("/explore-plans")
       return
     }
     

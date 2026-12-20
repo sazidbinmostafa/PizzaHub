@@ -32,7 +32,6 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
-import { div } from "framer-motion/async-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -217,6 +216,7 @@ export default function RestaurantProfilePage() {
                     description: profile.description.trim(),
                     email: profile.email.trim(),
                     phone: profile.phone.trim(),
+                    isPremium: false,
                     vendorId,
                 }),
             });

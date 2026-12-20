@@ -259,7 +259,7 @@ export default function Profile() {
                                     </Badge>
                                 </div>
 
-                                <div className="flex flex-wrap gap-3">
+                                <div className="flex gap-3">
                                     <Link
                                         href={user?.role === "vendor" ? "/dashboard/vendor" : user?.role === "customer" ? "/dashboard/customer" : "/dashboard/admin"}
                                         className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-lg"

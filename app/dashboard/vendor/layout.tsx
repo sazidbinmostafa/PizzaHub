@@ -246,7 +246,7 @@ function VendorDashboardContent({
                                             </p>
 
                                             <Link
-                                                href="/dashboard/vendor/subscription"
+                                                href="/explore-plans"
                                                 onClick={() => setDrawerOpen(false)}
                                                 className="mt-4 flex items-center justify-between rounded-lg bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:brightness-110"
                                             >
