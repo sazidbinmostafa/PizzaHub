@@ -10,3 +10,14 @@ export const checkOutVerify = async (sessionId: string) =>{
     })
     return response.json();
 }
+
+export const updateVendorMembership = async (vendorId: string) =>{
+    const response = await fetch(`${BASE_URL}/vendor/premium`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        body: JSON.stringify({vendorId})
+    })
+    return response.json()
+}

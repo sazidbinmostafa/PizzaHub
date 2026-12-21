@@ -14,7 +14,7 @@ import {
 
 import { Card, CardContent } from "@/components/ui/card";
 import { stripe } from '@/lib/stripe'
-import { checkOutVerify } from "@/lib/actions/payment";
+import { checkOutVerify, updateVendorMembership } from "@/lib/actions/payment";
 export const instant = false;
 
 export default async function Success({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
@@ -24,13 +24,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     if (!session_id)
         throw new Error('Please provide a valid session_id')
 
-    const {
-        status,
-        payment_status,
-        payment_intent,
-        customer_email,
-        metadata,
-    } = await stripe.checkout.sessions.retrieve(session_id, {
+    const {status, metadata} = await stripe.checkout.sessions.retrieve(session_id, {
         expand: ['line_items', 'payment_intent']
     })
 
@@ -40,7 +34,11 @@ export default async function Success({ searchParams }: { searchParams: Promise<
 
     if (status === 'complete') {
         const result = await checkOutVerify(session_id)
-        console.log({result})
+        if(result.success){
+            const vendorId = metadata?.userId;
+            const updatedResult = await updateVendorMembership(vendorId as string)
+            console.log(updatedResult)
+        }
         return (
             <main className="relative min-h-screen overflow-hidden bg-background px-4 py-16">
                 {/* Background Effects */}
@@ -115,9 +113,6 @@ export default async function Success({ searchParams }: { searchParams: Promise<
                                                 </p>
                                                 <p className="mt-1 text-3xl font-extrabold">
                                                     $99
-                                                    <span className="text-sm font-medium text-muted-foreground">
-                                                        {" "}/ year
-                                                    </span>
                                                 </p>
                                             </div>
 
@@ -126,7 +121,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
 
                                         <div className="mt-5 space-y-3">
                                             {[
-                                                "Publish more than 3 active menu items",
+                                                "Publish Unlimited active Menu Items",
                                                 "Unlock Premium vendor features",
                                                 "Grow your restaurant on PizzaHub",
                                             ].map((feature) => (

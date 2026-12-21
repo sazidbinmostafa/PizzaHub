@@ -85,6 +85,7 @@ export default function AddMenuItemPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [businessName, setBusinessName] = useState<string>("")
+  const [isPremium, setPremium] = useState<boolean>(false)
 
   if (!isPending && !vendorId) {
     router.push("/sign-in")
@@ -118,10 +119,13 @@ export default function AddMenuItemPage() {
 
           const restaurant = result;
           const vendorName = result.businessName;
+          const isPremium = result.isPremium;
+          console.log(isPremium)
           const location = [restaurant.area, restaurant.city]
             .filter(Boolean)
             .join(", ");
           setBusinessName(vendorName)
+          setPremium(isPremium)
           setFormData((prev) => ({
             ...prev,
             location: location || restaurant.address || "",
@@ -252,7 +256,7 @@ export default function AddMenuItemPage() {
     const menuCountResult = await getMenuItemsCount(`vendorId=${vendorId}`)
 
     // Check Menu Items Count and And Vendor Membership Status \\
-    if (menuCountResult.count >= 3) {
+    if (menuCountResult.count >= 3 && !isPremium) {
       toast.error("Upgrade your Plan to Add more items")
       router.push("/explore-plans")
       return
@@ -306,8 +310,8 @@ export default function AddMenuItemPage() {
         setSelectedImage(null);
         setPreviewImage(null);
 
-        router.push("/dashboard/vendor/menu");
         router.refresh();
+        router.push("/dashboard/vendor/menu");
       } catch (error) {
         toast.error(
           error instanceof Error

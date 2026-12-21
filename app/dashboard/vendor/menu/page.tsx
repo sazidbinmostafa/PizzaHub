@@ -817,14 +817,6 @@ export default function VendorMenuPage() {
                         {item.description || "No description provided."}
                       </p>
 
-                      {/* Availability information */}
-                      {item.status === "inactive" && (
-                        <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-                          <Power className="size-3.5" />
-                          This item is currently unavailable to customers.
-                        </div>
-                      )}
-
                       {item.status === "pending" && (
                         <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
                           <Clock3 className="size-3.5" />
@@ -833,7 +825,7 @@ export default function VendorMenuPage() {
                       )}
 
                       {item.status === "rejected" && (
-                        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-xs font-medium text-destructive">
                           <XCircle className="size-3.5" />
                           This submission was rejected by admin.
                         </div>

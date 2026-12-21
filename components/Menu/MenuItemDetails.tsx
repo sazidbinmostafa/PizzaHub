@@ -1,7 +1,6 @@
-
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,11 +12,29 @@ import {
     MapPin,
     Store,
     ShoppingBag,
+    Loader2,
+    CalendarDays,
+    CreditCard,
+    CheckCircle2,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { MenuItem } from "@/types/MenuItem";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
+import { toast } from "sonner";
+import { MenuItem } from "@/types/MenuItem";
+import { useRouter } from "next/navigation";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -29,18 +46,50 @@ function formatPrice(price: number) {
     }).format(price);
 }
 
-export default function MenuItemDetailsClient({
-    params,
-}: {
-    params: Promise<{ id: string }>;
-}) {
+function getTodayDate() {
+    const today = new Date();
+
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function formatUSPhone(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 10);
+
+    if (digits.length <= 3) {
+        return digits.length ? `(${digits}` : "";
+    }
+
+    if (digits.length <= 6) {
+        return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    }
+
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+export default function MenuItemDetailsClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
+
     const { data: session, isPending: sessionLoading } =
         authClient.useSession();
+
+    const router = useRouter();
 
     const [item, setItem] = useState<MenuItem | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    // Order Dialog
+    const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    const [phone, setPhone] = useState("");
+    const [deliveryDate, setDeliveryDate] = useState("");
+    const [deliveryAddress, setDeliveryAddress] = useState("");
+    const [message, setMessage] = useState("");
 
     // Fetch Menu Item
     useEffect(() => {
@@ -57,10 +106,11 @@ export default function MenuItemDetailsClient({
                     `${API_URL}/menu-items/${encodeURIComponent(id)}`,
                     {
                         cache: "no-store",
+                        signal: controller.signal,
                     }
                 );
 
-                const data = await response.json()
+                const data = await response.json().catch(() => null);
 
                 if (!response.ok) {
                     throw new Error(
@@ -116,7 +166,7 @@ export default function MenuItemDetailsClient({
         String(userId) === String(item.vendorId);
 
     const isApproved = item?.status === "approved";
-    const isActive = isApproved !== false;
+    const isActive = isApproved;
 
     const canOrder =
         isLoggedIn &&
@@ -134,6 +184,100 @@ export default function MenuItemDetailsClient({
         [item?.vendor?.area, item?.vendor?.city]
             .filter(Boolean)
             .join(", ") || item?.location;
+
+    // Open Order Dialog
+    function handleOrderClick() {
+        if (!isLoggedIn) {
+            router.push(`/sign-in?callbackURL=${encodeURIComponent(
+                `/menu/${item?._id}`
+            )}`)
+            return;
+        }
+
+        if (!canOrder) return;
+
+        setOrderDialogOpen(true);
+    }
+
+    // Reset Order Form
+    function resetOrderForm() {
+        setDeliveryDate("");
+        setDeliveryAddress("");
+        setPhone("");
+        setMessage("");
+    }
+
+    // Submit Order
+    async function handleSubmitOrder(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+
+        if (!userId || !item?._id || !canOrder) {
+            toast.error("You are not allowed to place this order.");
+            return;
+        }
+
+        if (!deliveryDate || !deliveryAddress.trim()) {
+            toast.error("Please provide your delivery date and address.");
+            return;
+        }
+
+        if (deliveryDate < getTodayDate()) {
+            toast.error("Please select today or a future delivery date.");
+            return;
+        }
+
+        if (phone.replace(/\D/g, "").length !== 10) {
+            toast.error("Please enter a valid 10-digit US phone number.");
+            return;
+        }
+
+        if (!API_URL) {
+            toast.error("API URL is not configured.");
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+
+            const response = await fetch(`${API_URL}/orders`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    customerId: userId,
+                    itemId: item._id,
+                    deliveryDate,
+                    deliveryAddress: deliveryAddress.trim(),
+                    customerPhone: phone,
+                    message: message.trim(),
+                }),
+            });
+
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                throw new Error(
+                    data?.message || "Failed to place your order. Please try again."
+                );
+            }
+
+            toast.success(data?.message || "Your order has been placed successfully!");
+
+            setOrderDialogOpen(false);
+            resetOrderForm();
+        } catch (err) {
+            console.error("Place Order Error:", err);
+
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Something went wrong while placing your order."
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    }
 
     // Loading State
     if (loading || sessionLoading) {
@@ -186,7 +330,7 @@ export default function MenuItemDetailsClient({
     }
 
     return (
-        <main className="min-h-screen max-w-7xl mx-auto">
+        <main className="mx-auto min-h-screen max-w-7xl">
             <div className="container mx-auto px-4 py-8 sm:px-6 lg:py-10">
                 {/* Back Navigation */}
                 <Link
@@ -233,7 +377,7 @@ export default function MenuItemDetailsClient({
                                 </Badge>
                             )}
 
-                            {(!isApproved || !isActive) && (
+                            {!isApproved && (
                                 <Badge variant="destructive">
                                     Currently Unavailable
                                 </Badge>
@@ -281,7 +425,10 @@ export default function MenuItemDetailsClient({
                         </div>
 
                         {/* Vendor Information */}
-                        <Link href={`/vendor/${item.vendorId}`} className="mt-6 rounded-xl border border-border/60 bg-card p-4 sm:p-5 hover:bg-primary/10">
+                        <Link
+                            href={`/vendor/${item.vendorId}`}
+                            className="mt-6 rounded-xl border border-border/60 bg-card p-4 transition-colors hover:bg-primary/10 sm:p-5"
+                        >
                             <div className="flex items-center gap-3">
                                 <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                                     {item.vendor?.logo ? (
@@ -303,6 +450,7 @@ export default function MenuItemDetailsClient({
                                     <p className="text-xs text-muted-foreground">
                                         Prepared by
                                     </p>
+
                                     <p className="truncate text-sm font-bold">
                                         {vendorName}
                                     </p>
@@ -320,7 +468,10 @@ export default function MenuItemDetailsClient({
                         <div className="mt-6 rounded-xl border border-border/60 bg-muted/30 p-4 sm:p-5">
                             <div className="flex items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-sm font-semibold">Your Order</p>
+                                    <p className="text-sm font-semibold">
+                                        Your Order
+                                    </p>
+
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {formatPrice(item.price)}
                                     </p>
@@ -332,7 +483,9 @@ export default function MenuItemDetailsClient({
                             <div className="mt-4">
                                 {!isLoggedIn ? (
                                     <Link
-                                        href={`/sign-in?callbackURL=${encodeURIComponent(`/menu/${item._id}`)}`}
+                                        href={`/sign-in?callbackURL=${encodeURIComponent(
+                                            `/menu/${item._id}`
+                                        )}`}
                                         className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                                     >
                                         Sign In to Order
@@ -353,21 +506,22 @@ export default function MenuItemDetailsClient({
                                         Your account is currently restricted from placing orders.
                                     </div>
                                 ) : !isApproved || !isActive ? (
-                                    <button
+                                    <Button
                                         type="button"
                                         disabled
-                                        className="flex h-11 w-full cursor-not-allowed items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground"
+                                        className="h-11 w-full rounded-full"
                                     >
                                         Currently Unavailable
-                                    </button>
+                                    </Button>
                                 ) : canOrder ? (
-                                    <Link
-                                        href={`/dashboard/customer/orders/new?itemId=${encodeURIComponent(item._id)}`}
-                                        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md"
+                                    <Button
+                                        type="button"
+                                        onClick={handleOrderClick}
+                                        className="h-11 w-full rounded-full shadow-sm transition-all hover:shadow-md"
                                     >
                                         Order Now
-                                        <ShoppingBag className="size-4" />
-                                    </Link>
+                                        <ShoppingBag className="ml-2 size-4" />
+                                    </Button>
                                 ) : (
                                     <div className="rounded-lg bg-muted px-4 py-3 text-center text-sm text-muted-foreground">
                                         Only customer accounts can place orders.
@@ -377,13 +531,221 @@ export default function MenuItemDetailsClient({
 
                             <p className="mt-3 text-center text-xs text-muted-foreground">
                                 {canOrder
-                                    ? "Continue to provide your delivery details."
+                                    ? "Choose your delivery details to place your order."
                                     : "Ordering availability depends on your account and item status."}
                             </p>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {/* Order Dialog */}
+            <Dialog
+                open={orderDialogOpen}
+                onOpenChange={(open) => {
+                    setOrderDialogOpen(open);
+
+                    if (!open && !submitting) {
+                        resetOrderForm();
+                    }
+                }}
+            >
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <div className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-primary/10">
+                            <ShoppingBag className="size-6 text-primary" />
+                        </div>
+
+                        <DialogTitle className="text-xl font-bold">
+                            Complete Your Order
+                        </DialogTitle>
+
+                        <DialogDescription>
+                            Just provide your delivery details. {"We'll"} take care
+                            of the rest.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <form onSubmit={handleSubmitOrder} className="space-y-5">
+                        {/* Item Summary */}
+                        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
+                            <div className="relative size-16 shrink-0 overflow-hidden rounded-lg">
+                                <Image
+                                    src={item.image}
+                                    alt={item.itemName}
+                                    fill
+                                    sizes="64px"
+                                    className="object-cover"
+                                />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold">
+                                    {item.itemName}
+                                </p>
+
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {vendorName}
+                                </p>
+
+                                <p className="mt-1 text-sm font-bold text-primary">
+                                    {formatPrice(item.price)}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Delivery Date */}
+                        <div className="space-y-2">
+                            <Label htmlFor="deliveryDate">
+                                Delivery Date
+                            </Label>
+
+                            <div className="relative">
+                                <CalendarDays className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+                                <Input
+                                    id="deliveryDate"
+                                    type="date"
+                                    min={getTodayDate()}
+                                    value={deliveryDate}
+                                    onChange={(e) =>
+                                        setDeliveryDate(e.target.value)
+                                    }
+                                    className="pl-10"
+                                    required
+                                    disabled={submitting}
+                                />
+                            </div>
+                        </div>
+                        {/* Customer Phone Number */}
+                        <div className="space-y-2">
+                            <Label htmlFor="phone">
+                                Customer Phone Number
+                            </Label>
+
+                            <Input
+                                id="phone"
+                                type="tel"
+                                placeholder="(123) 456-7890"
+                                value={phone}
+                                onChange={(e) => setPhone(formatUSPhone(e.target.value))}
+                                maxLength={14}
+                                required
+                                disabled={submitting}
+                                autoComplete="tel"
+                                inputMode="numeric"
+                            />
+
+                            <p className="text-xs text-muted-foreground">
+                                Enter your 10-digit US phone number.
+                            </p>
+                        </div>
+                        {/* Delivery Address */}
+                        <div className="space-y-2">
+                            <Label htmlFor="deliveryAddress">
+                                Delivery Address
+                            </Label>
+
+                            <Textarea
+                                id="deliveryAddress"
+                                placeholder="Enter your complete delivery address..."
+                                value={deliveryAddress}
+                                onChange={(e) =>
+                                    setDeliveryAddress(e.target.value)
+                                }
+                                rows={3}
+                                required
+                                disabled={submitting}
+                                className="resize-none"
+                            />
+                        </div>
+
+                        {/* Additional Message */}
+                        <div className="space-y-2">
+                            <Label htmlFor="message">
+                                Additional Instructions{" "}
+                                <span className="font-normal text-muted-foreground">
+                                    (Optional)
+                                </span>
+                            </Label>
+
+                            <Textarea
+                                id="message"
+                                placeholder="Any special instructions for the restaurant?"
+                                value={message}
+                                onChange={(e) => setMessage(e.target.value)}
+                                rows={2}
+                                disabled={submitting}
+                                className="resize-none"
+                            />
+                        </div>
+
+                        {/* Payment Method */}
+                        <div className="space-y-2">
+                            <Label>Payment Method</Label>
+
+                            <div className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                                    <CreditCard className="size-5 text-primary" />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-semibold">
+                                        Cash on Delivery
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        Pay when your order arrives.
+                                    </p>
+                                </div>
+
+                                <CheckCircle2 className="size-5 shrink-0 text-primary" />
+                            </div>
+                        </div>
+
+                        {/* Total */}
+                        <div className="flex items-center justify-between border-t border-border pt-4">
+                            <span className="text-sm font-medium text-muted-foreground">
+                                Order Total
+                            </span>
+
+                            <span className="text-xl font-bold text-primary">
+                                {formatPrice(item.price)}
+                            </span>
+                        </div>
+
+                        <DialogFooter className="gap-2 sm:gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={submitting}
+                                onClick={() => setOrderDialogOpen(false)}
+                                className="rounded-full"
+                            >
+                                Cancel
+                            </Button>
+
+                            <Button
+                                type="submit"
+                                disabled={submitting}
+                                className="rounded-full"
+                            >
+                                {submitting ? (
+                                    <>
+                                        <Loader2 className="mr-2 size-4 animate-spin" />
+                                        Placing Order...
+                                    </>
+                                ) : (
+                                    <>
+                                        Place Order
+                                        <ShoppingBag className="ml-2 size-4" />
+                                    </>
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }

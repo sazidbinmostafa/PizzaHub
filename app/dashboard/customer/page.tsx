@@ -1,35 +1,48 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import {
-    CalendarDays,
-    CheckCircle2,
-    Clock3,
-    MapPin,
-    Package,
-    Pizza,
-    RefreshCw,
-    ShoppingBag,
-    X,
-    XCircle,
-    Eye,
-    Loader2,
-    Store,
-    MessageSquare,
-} from "lucide-react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import type { OrderStatus } from "@/types/Order";
+
+import {
+    AlertCircle,
+    ArrowRight,
+    CalendarDays,
+    CheckCircle2,
+    Clock3,
+    Eye,
+    Loader2,
+    MapPin,
+    MessageSquare,
+    Package,
+    Phone,
+    Pizza,
+    RefreshCw,
+    ShoppingBag,
+    Store,
+    X,
+    XCircle,
+} from "lucide-react";
 
 import {
     Card,
     CardContent,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+
+import {
+    Badge,
+} from "@/components/ui/badge";
+
+import {
+    Button,
+} from "@/components/ui/button";
+
 import {
     Dialog,
     DialogContent,
@@ -37,6 +50,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+
 import {
     AlertDialog,
     AlertDialogAction,
@@ -47,104 +61,119 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import Link from "next/link";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-type OrderStatus =
-    | "pending"
-    | "accepted"
-    | "rejected"
-    | "cancelled";
-
-type Order = {
-    _id: string;
-    itemId: string;
-    vendorId: string;
-    customerId: string;
-    deliveryDate: string;
-    deliveryAddress: string;
-    message?: string;
-    status: OrderStatus;
-    createdAt: string;
-    item: {
-        itemName: string;
-        images: string[];
-        category?: string;
-        price: number;
-    };
-    vendor: {
-        businessName: string;
-        logo?: string;
-        city?: string;
-        area?: string;
-        phone?: string;
-    };
-};
-
 type SessionUser = {
     id: string;
-    role?: "customer" | "vendor" | "admin";
+    name?: string;
+    email?: string;
+    role?: string;
     isBlocked?: boolean;
 };
 
-function formatPrice(price: number) {
-    return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 0,
-    }).format(price);
+type FilterStatus = "all" | OrderStatus;
+
+interface Order {
+    _id: string;
+    vendorId: string;
+    customerId: string;
+    itemId: string;
+    deliveryDate: string;
+    deliveryAddress: string;
+    customerPhone?: string;
+    message?: string;
+    status: OrderStatus;
+    createdAt?: string;
+
+    // Optional because your current backend does not populate customer.
+    customer?: {
+        name?: string;
+        email?: string;
+        image?: string;
+    };
+
+    // Your order creation route stores an item snapshot.
+    item?: {
+        itemName?: string;
+        category?: string;
+        price?: number;
+        image?: string;
+        images?: string[];
+    };
+
+    vendor?: {
+        businessName?: string;
+    };
 }
 
-function formatDate(date: string) {
-    if (!date) return "Not specified";
+const filters: { label: string; value: FilterStatus }[] = [
+    { label: "All Orders", value: "all" },
+    { label: "Pending", value: "pending" },
+    { label: "Accepted", value: "accepted" },
+    { label: "Rejected", value: "rejected" },
+    { label: "Cancelled", value: "cancelled" },
+];
 
-    return new Date(date).toLocaleDateString("en-US", {
+const formatPrice = (price: number) =>
+    new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+    }).format(price || 0);
+
+const formatDate = (date: string) => {
+    if (!date) return "Not available";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "Not available";
+
+    return parsedDate.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
     });
-}
+};
 
-function getStatusStyle(status: OrderStatus) {
+const getStatusStyle = (status: OrderStatus) => {
     switch (status) {
         case "pending":
             return "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+
         case "accepted":
             return "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+
         case "rejected":
-            return "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400";
+            return "border-destructive/20 bg-destructive/10 text-destructive";
+
         case "cancelled":
             return "border-muted-foreground/20 bg-muted text-muted-foreground";
-        default:
-            return "border-muted bg-muted text-muted-foreground";
-    }
-}
 
-function getStatusIcon(status: OrderStatus) {
+        default:
+            return "border-border bg-muted text-muted-foreground";
+    }
+};
+
+const getStatusIcon = (status: OrderStatus) => {
     switch (status) {
         case "pending":
             return <Clock3 className="size-3.5" />;
+
         case "accepted":
             return <CheckCircle2 className="size-3.5" />;
+
         case "rejected":
             return <XCircle className="size-3.5" />;
+
         case "cancelled":
             return <X className="size-3.5" />;
+
+        default:
+            return null;
     }
-}
+};
 
-async function readResponse(response: Response) {
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(data.message || "Something went wrong.");
-    }
-
-    return data;
-}
-
-export default function CustomerDashboardPage() {
+export default function CustomerDashboard() {
     const { data: session, isPending: sessionLoading } =
         authClient.useSession();
 
@@ -152,62 +181,150 @@ export default function CustomerDashboardPage() {
 
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const [refreshing, setRefreshing] = useState(false);
 
-    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-    const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
+    const [activeFilter, setActiveFilter] =
+        useState<FilterStatus>("all");
+
+    const [selectedOrder, setSelectedOrder] =
+        useState<Order | null>(null);
+
+    const [orderToCancel, setOrderToCancel] =
+        useState<Order | null>(null);
+
     const [cancelling, setCancelling] = useState(false);
 
-    async function fetchOrders(customerId: string) {
-        try {
-            setLoading(true);
-            setError("");
+    // Fetch customer orders
+    const fetchOrders = useCallback(
+        async (customerId: string, isRefresh = false) => {
+            if (!API_URL) {
+                toast.error("API URL is not configured.");
+                setLoading(false);
+                setRefreshing(false);
+                return;
+            }
 
-            const response = await fetch(
-                `${API_URL}/orders?customerId=${customerId}`
-            );
+            if (isRefresh) {
+                setRefreshing(true);
+            } else {
+                setLoading(true);
+            }
 
-            const result = await readResponse(response);
-            setOrders(Array.isArray(result) ? result : result.data || []);
-        } catch (error) {
-            const message =
-                error instanceof Error
-                    ? error.message
-                    : "Failed to load your orders.";
+            try {
+                const response = await fetch(
+                    `${API_URL}/orders?customerId=${encodeURIComponent(customerId)}`,
+                    {
+                        cache: "no-store",
+                    }
+                );
 
-            setError(message);
-        } finally {
-            setLoading(false);
-        }
-    }
+                const result = await response.json();
 
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to load your orders."
+                    );
+                }
+
+                const data = Array.isArray(result)
+                    ? result
+                    : result.data || [];
+
+                setOrders(data);
+            } catch (error) {
+                console.error("Customer orders:", error);
+
+                toast.error(
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to load orders."
+                );
+            } finally {
+                setLoading(false);
+                setRefreshing(false);
+            }
+        },
+        []
+    );
+
+    // Initial loading
     useEffect(() => {
         if (sessionLoading) return;
 
+        let cancelled = false;
+
         Promise.resolve().then(() => {
+            if (cancelled) return;
+
             if (user?.id) {
-                fetchOrders(user.id);
+                void fetchOrders(user.id);
             } else {
+                setOrders([]);
                 setLoading(false);
             }
         });
-    }, [sessionLoading, user?.id]);
 
-    async function handleCancelOrder() {
+        return () => {
+            cancelled = true;
+        };
+    }, [sessionLoading, user?.id, fetchOrders]);
+
+    // Order statistics
+    const stats = useMemo(() => {
+        return {
+            total: orders.length,
+            pending: orders.filter(
+                (order) => order.status === "pending"
+            ).length,
+            accepted: orders.filter(
+                (order) => order.status === "accepted"
+            ).length,
+            rejected: orders.filter(
+                (order) => order.status === "rejected"
+            ).length,
+        };
+    }, [orders]);
+
+    // Filter orders
+    const filteredOrders = useMemo(() => {
+        if (activeFilter === "all") return orders;
+
+        return orders.filter(
+            (order) => order.status === activeFilter
+        );
+    }, [orders, activeFilter]);
+
+    // Filter counts
+    const filterCounts = useMemo(() => {
+        return {
+            all: orders.length,
+            pending: stats.pending,
+            accepted: stats.accepted,
+            rejected: stats.rejected,
+            cancelled: orders.filter(
+                (order) => order.status === "cancelled"
+            ).length,
+        };
+    }, [orders, stats]);
+
+    // Cancel order
+    const handleCancelOrder = async () => {
         if (!orderToCancel || !user?.id) return;
 
-        if (
-            orderToCancel.customerId !== user.id ||
-            orderToCancel.status !== "pending"
-        ) {
-            toast.error("This order can no longer be cancelled.");
+        if (orderToCancel.status !== "pending") {
+            toast.error("Only pending orders can be cancelled.");
             setOrderToCancel(null);
             return;
         }
 
-        try {
-            setCancelling(true);
+        if (!API_URL) {
+            toast.error("API URL is not configured.");
+            return;
+        }
 
+        setCancelling(true);
+
+        try {
             const response = await fetch(
                 `${API_URL}/orders/${orderToCancel._id}/cancel`,
                 {
@@ -221,27 +338,33 @@ export default function CustomerDashboardPage() {
                 }
             );
 
-            const result = await readResponse(response);
+            const result = await response.json();
 
-            setOrders((current) =>
-                current.map((order) =>
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to cancel this order."
+                );
+            }
+
+            setOrders((previous) =>
+                previous.map((order) =>
                     order._id === orderToCancel._id
                         ? { ...order, status: "cancelled" }
                         : order
                 )
             );
 
-            if (selectedOrder?._id === orderToCancel._id) {
-                setSelectedOrder((current) =>
-                    current
-                        ? { ...current, status: "cancelled" }
-                        : null
-                );
-            }
+            setSelectedOrder((previous) =>
+                previous?._id === orderToCancel._id
+                    ? { ...previous, status: "cancelled" }
+                    : previous
+            );
 
-            toast.success(result.message || "Order cancelled successfully.");
+            toast.success("Your order has been cancelled.");
             setOrderToCancel(null);
         } catch (error) {
+            console.error("Cancel order:", error);
+
             toast.error(
                 error instanceof Error
                     ? error.message
@@ -250,81 +373,45 @@ export default function CustomerDashboardPage() {
         } finally {
             setCancelling(false);
         }
-    }
+    };
 
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter(
-        (order) => order.status === "pending"
-    ).length;
-    const acceptedOrders = orders.filter(
-        (order) => order.status === "accepted"
-    ).length;
-    const rejectedOrders = orders.filter(
-        (order) => order.status === "rejected"
-    ).length;
+    const handleRefresh = () => {
+        if (user?.id) {
+            void fetchOrders(user.id, true);
+        }
+    };
 
-    const statistics = [
-        {
-            title: "Total Orders",
-            value: totalOrders,
-            icon: ShoppingBag,
-            description: "All your orders",
-            color: "text-primary",
-            background: "bg-primary/10",
-        },
-        {
-            title: "Pending",
-            value: pendingOrders,
-            icon: Clock3,
-            description: "Waiting for confirmation",
-            color: "text-amber-600 dark:text-amber-400",
-            background: "bg-amber-500/10",
-        },
-        {
-            title: "Accepted",
-            value: acceptedOrders,
-            icon: CheckCircle2,
-            description: "Confirmed by restaurants",
-            color: "text-emerald-600 dark:text-emerald-400",
-            background: "bg-emerald-500/10",
-        },
-        {
-            title: "Rejected",
-            value: rejectedOrders,
-            icon: XCircle,
-            description: "Orders not accepted",
-            color: "text-red-600 dark:text-red-400",
-            background: "bg-red-500/10",
-        },
-    ];
-
-    if (sessionLoading || (loading && !orders.length)) {
+    // Authentication loading
+    if (sessionLoading) {
         return (
-            <div className="flex min-h-[60vh] items-center justify-center">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10">
-                        <Loader2 className="size-7 animate-spin text-primary" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        Preparing your dashboard...
-                    </p>
-                </div>
+            <div className="flex min-h-[70vh] items-center justify-center">
+                <Loader2 className="size-8 animate-spin text-primary" />
             </div>
         );
     }
 
-    if (!user) {
+    // Authentication check
+    if (!user?.id) {
         return (
-            <div className="flex min-h-[60vh] items-center justify-center">
+            <div className="flex min-h-[70vh] items-center justify-center px-4">
                 <Card className="w-full max-w-md border-border/60">
                     <CardContent className="flex flex-col items-center p-8 text-center">
-                        <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-primary/10">
+                        <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-primary/10">
                             <ShoppingBag className="size-8 text-primary" />
                         </div>
-                        <h2 className="text-xl font-bold">Sign in required</h2>
+
+                        <h2 className="text-xl font-bold">
+                            Sign in to view your orders
+                        </h2>
+
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Please sign in to access your customer dashboard.
+                            Your order history and delivery updates will
+                            appear here.
                         </p>
+                        <Link href="/sign-in" className="mt-6 w-full rounded-xl">
+                            Sign In
+                            <ArrowRight className="ml-2 size-4" />
+                        </Link>
                     </CardContent>
                 </Card>
             </div>
@@ -333,14 +420,22 @@ export default function CustomerDashboardPage() {
 
     if (user.role !== "customer") {
         return (
-            <div className="flex min-h-[60vh] items-center justify-center">
+            <div className="flex min-h-[70vh] items-center justify-center px-4">
                 <Card className="w-full max-w-md border-border/60">
                     <CardContent className="flex flex-col items-center p-8 text-center">
-                        <Package className="mb-4 size-10 text-primary" />
-                        <h2 className="text-xl font-bold">Access restricted</h2>
+                        <AlertCircle className="mb-4 size-10 text-destructive" />
+
+                        <h2 className="text-xl font-bold">
+                            Access Restricted
+                        </h2>
+
                         <p className="mt-2 text-sm text-muted-foreground">
-                            This dashboard is available to customer accounts only.
+                            This dashboard is available to customer accounts.
                         </p>
+
+                        <Link href="/dashboard" className="mt-6 rounded-xl">
+                            Go to Dashboard
+                        </Link>
                     </CardContent>
                 </Card>
             </div>
@@ -348,430 +443,411 @@ export default function CustomerDashboardPage() {
     }
 
     return (
-        <div className="space-y-8 py-10 max-w-7xl mx-auto px-5">
-            {/* Welcome Header */}
-            <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="relative overflow-hidden rounded-3xl border border-primary/15 bg-linear-to-br from-primary/15 via-card to-orange-500/5 p-6 sm:p-8"
-            >
-                <div className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-24 right-1/3 size-52 rounded-full bg-orange-500/10 blur-3xl" />
+        <div className="min-h-screen bg-background">
+            <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
 
-                <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-                    <div className="max-w-xl">
-                        <Badge className="mb-4 border-primary/20 bg-primary/10 text-primary hover:bg-primary/10">
-                            <Pizza className="mr-1.5 size-3.5" />
-                            Customer Dashboard
-                        </Badge>
+                {/* Header */}
+                <motion.div
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center"
+                >
+                    <div>
+                        <div className="mb-2 flex items-center gap-2">
+                            <span className="size-2 rounded-full bg-primary" />
+                            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                                Customer Dashboard
+                            </p>
+                        </div>
 
-                        <h1 className="text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
+                        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
                             Welcome back,{" "}
                             <span className="text-primary">
-                                {session?.user?.name?.split(" ")[0] || "Pizza Lover"}!
+                                {user.name?.split(" ")[0] || "Foodie"}
                             </span>
+                            !
                         </h1>
 
-                        <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground sm:text-base">
-                            Your next favorite bite is just around the corner.
-                            Keep track of your orders and stay updated on every request.
+                        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+                            Keep track of your delicious orders in one place.
                         </p>
                     </div>
 
-                    <div className="flex size-20 shrink-0 items-center justify-center self-start rounded-3xl border border-primary/20 bg-background/70 shadow-xl shadow-primary/5 sm:size-28 sm:self-center">
-                        <Pizza className="size-10 text-primary sm:size-14" />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={handleRefresh}
+                            disabled={refreshing || loading}
+                            className="rounded-xl"
+                        >
+                            <RefreshCw
+                                className={`mr-2 size-4 ${refreshing ? "animate-spin" : ""}`}
+                            />
+                            Refresh
+                        </Button>
+
+                        <Link href="/menu" className="rounded-xl shadow-lg shadow-primary/20 flex items-center px-5 py-1 bg-primary border border-primary hover:bg-primary/90">
+                            <Pizza className="mr-2 size-4" />
+                            Explore Menu
+                        </Link>
                     </div>
-                </div>
-            </motion.section>
+                </motion.div>
 
-            {/* Overview */}
-            <section className="space-y-4">
-                <div>
-                    <h2 className="text-xl font-bold tracking-tight">
-                        Order Overview
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        A quick look at your ordering activity.
-                    </p>
-                </div>
+                {/* Overview */}
+                <section className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-lg font-bold">
+                                Order Overview
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                A quick look at your order activity.
+                            </p>
+                        </div>
+                    </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {statistics.map((stat, index) => {
-                        const Icon = stat.icon;
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {[
+                            {
+                                label: "Total Orders",
+                                value: stats.total,
+                                icon: Package,
+                                description: "All your orders",
+                                color: "text-primary",
+                                bg: "bg-primary/10",
+                            },
+                            {
+                                label: "Pending",
+                                value: stats.pending,
+                                icon: Clock3,
+                                description: "Awaiting response",
+                                color: "text-amber-600 dark:text-amber-400",
+                                bg: "bg-amber-500/10",
+                            },
+                            {
+                                label: "Accepted",
+                                value: stats.accepted,
+                                icon: CheckCircle2,
+                                description: "Confirmed orders",
+                                color: "text-emerald-600 dark:text-emerald-400",
+                                bg: "bg-emerald-500/10",
+                            },
+                            {
+                                label: "Rejected",
+                                value: stats.rejected,
+                                icon: XCircle,
+                                description: "Not accepted",
+                                color: "text-destructive",
+                                bg: "bg-destructive/10",
+                            },
+                        ].map((stat, index) => {
+                            const Icon = stat.icon;
 
-                        return (
-                            <motion.div
-                                key={stat.title}
-                                initial={{ opacity: 0, y: 14 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: index * 0.07 }}
-                            >
-                                <Card className="group h-full border-border/60 transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-                                    <CardContent className="flex items-center justify-between gap-3 p-5">
-                                        <div>
-                                            <p className="text-sm font-medium text-muted-foreground">
-                                                {stat.title}
-                                            </p>
-                                            <p className="mt-2 text-3xl font-black tracking-tight">
-                                                {stat.value}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {stat.description}
-                                            </p>
-                                        </div>
+                            return (
+                                <motion.div
+                                    key={stat.label}
+                                    initial={{ opacity: 0, y: 15 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: index * 0.07 }}
+                                >
+                                    <Card className="h-full border-border/60 transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+                                        <CardContent className="p-4 sm:p-5">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className={`flex size-10 items-center justify-center rounded-xl ${stat.bg}`}>
+                                                    <Icon className={`size-5 ${stat.color}`} />
+                                                </div>
 
-                                        <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${stat.background} ${stat.color} transition-transform group-hover:scale-110`}>
-                                            <Icon className="size-6" />
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-                        );
-                    })}
-                </div>
-            </section>
+                                                <span className="text-2xl font-black tabular-nums sm:text-3xl">
+                                                    {loading ? "—" : stat.value}
+                                                </span>
+                                            </div>
 
-            {/* My Orders */}
-            <section className="space-y-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h2 className="text-xl font-bold tracking-tight">
-                            My Orders
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Track your requests and manage pending orders.
+                                            <div className="mt-4">
+                                                <p className="font-bold">
+                                                    {stat.label}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                    {stat.description}
+                                                </p>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </motion.div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* Orders */}
+                <section className="space-y-5">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                        <div>
+                            <h2 className="text-xl font-bold sm:text-2xl">
+                                My Orders
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                View your order details and track their status.
+                            </p>
+                        </div>
+
+                        <p className="text-xs font-medium text-muted-foreground">
+                            {filteredOrders.length}{" "}
+                            {filteredOrders.length === 1 ? "order" : "orders"}{" "}
+                            found
                         </p>
                     </div>
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => fetchOrders(user.id)}
-                        disabled={loading}
-                    >
-                        <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />
-                        Refresh
-                    </Button>
-                </div>
+                    {/* Status Filters */}
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                        {filters.map((filter) => {
+                            const isActive = activeFilter === filter.value;
+                            const count = filterCounts[filter.value];
 
-                {error ? (
-                    <Card className="border-destructive/20">
-                        <CardContent className="flex flex-col items-center p-8 text-center">
-                            <XCircle className="mb-3 size-9 text-destructive" />
-                            <h3 className="font-semibold">{"Couldn't"} load your orders</h3>
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                {error}
-                            </p>
-                            <Button
-                                className="mt-5"
-                                variant="outline"
-                                onClick={() => fetchOrders(user.id)}
-                            >
-                                <RefreshCw className="mr-2 size-4" />
-                                Try again
-                            </Button>
-                        </CardContent>
-                    </Card>
-                ) : orders.length === 0 ? (
-                    <Card className="overflow-hidden border-dashed border-border/80">
-                        <CardContent className="flex flex-col items-center px-6 py-14 text-center">
-                            <div className="mb-5 flex size-20 items-center justify-center rounded-3xl bg-primary/10">
-                                <ShoppingBag className="size-9 text-primary" />
-                            </div>
-                            <h3 className="text-lg font-bold">No orders yet</h3>
-                            <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
-                                Your delicious pizza journey starts here.
-                                Explore the menu and place your first order!
-                            </p>
-                            <Link
-                                href="/menu"
-                                className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
-                            >
-                                <Pizza className="mr-2 size-4" />
-                                Explore Menu
-                            </Link>
-                        </CardContent>
-                    </Card>
-                ) : (
-                    <div className="space-y-4">
-                        {orders.map((order, index) => (
-                            <motion.div
-                                key={order._id}
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: Math.min(index * 0.04, 0.3) }}
-                            >
-                                <Card className="overflow-hidden border-border/60 transition-all duration-300 hover:border-primary/25 hover:shadow-lg hover:shadow-primary/5">
-                                    <CardContent className="p-4 sm:p-5">
-                                        <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-                                            {/* Item */}
-                                            <div className="flex min-w-0 flex-1 items-center gap-4">
-                                                <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
-                                                    {order.item?.images?.[0] ? (
-                                                        <Image
-                                                            src={order.item.images[0]}
-                                                            alt={order.item.itemName || "Ordered item"}
-                                                            fill
-                                                            sizes="96px"
-                                                            className="object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="flex size-full items-center justify-center">
-                                                            <Pizza className="size-8 text-muted-foreground" />
-                                                        </div>
-                                                    )}
-                                                </div>
+                            return (
+                                <button
+                                    key={filter.value}
+                                    type="button"
+                                    onClick={() => setActiveFilter(filter.value)}
+                                    className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all ${isActive
+                                        ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/15"
+                                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                        }`}
+                                >
+                                    {filter.label}
 
-                                                <div className="min-w-0 space-y-1.5">
-                                                    <h3 className="truncate font-bold">
-                                                        {order.item?.itemName || "Menu item"}
-                                                    </h3>
-
-                                                    <p className="text-sm font-semibold text-primary">
-                                                        {formatPrice(order.item?.price || 0)}
-                                                    </p>
-
-                                                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                                        <Store className="size-3.5 shrink-0" />
-                                                        <span className="truncate">
-                                                            {order.vendor?.businessName || "Restaurant"}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Delivery Details */}
-                                            <div className="grid flex-1 gap-3 text-sm sm:grid-cols-2 lg:max-w-md">
-                                                <div className="flex items-start gap-2">
-                                                    <CalendarDays className="mt-0.5 size-4 shrink-0 text-primary" />
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs text-muted-foreground">
-                                                            Delivery Date
-                                                        </p>
-                                                        <p className="mt-0.5 font-medium">
-                                                            {formatDate(order.deliveryDate)}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-2">
-                                                    <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs text-muted-foreground">
-                                                            Delivery Address
-                                                        </p>
-                                                        <p className="mt-0.5 line-clamp-2 font-medium">
-                                                            {order.deliveryAddress}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-2 sm:col-span-2">
-                                                    <Clock3 className="mt-0.5 size-4 shrink-0 text-primary" />
-                                                    <div>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            Requested On
-                                                        </p>
-                                                        <p className="mt-0.5 font-medium">
-                                                            {formatDate(order.createdAt)}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Status and Actions */}
-                                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4 lg:w-44 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-                                                <Badge
-                                                    variant="outline"
-                                                    className={`gap-1.5 rounded-full px-3 py-1.5 capitalize ${getStatusStyle(order.status)}`}
-                                                >
-                                                    {getStatusIcon(order.status)}
-                                                    {order.status}
-                                                </Badge>
-
-                                                <div className="flex items-center gap-2">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => setSelectedOrder(order)}
-                                                    >
-                                                        <Eye className="mr-1.5 size-4" />
-                                                        Details
-                                                    </Button>
-
-                                                    {order.status === "pending" && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                                            onClick={() => setOrderToCancel(order)}
-                                                        >
-                                                            <X className="mr-1 size-4" />
-                                                            Cancel
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-                        ))}
+                                    <span
+                                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${isActive
+                                            ? "bg-primary-foreground/20 text-primary-foreground"
+                                            : "bg-muted text-muted-foreground"
+                                            }`}
+                                    >
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
-                )}
-            </section>
+
+                    {/* Loading */}
+                    {loading ? (
+                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border">
+                            <Loader2 className="size-8 animate-spin text-primary" />
+                            <p className="text-sm text-muted-foreground">
+                                Loading your orders...
+                            </p>
+                        </div>
+                    ) : filteredOrders.length === 0 ? (
+                        /* Empty State */
+                        <Card className="border-dashed border-border/80 shadow-none">
+                            <CardContent className="flex flex-col items-center px-6 py-14 text-center">
+                                <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-primary/10">
+                                    {activeFilter === "all" ? (
+                                        <ShoppingBag className="size-8 text-primary" />
+                                    ) : (
+                                        <Package className="size-8 text-primary" />
+                                    )}
+                                </div>
+
+                                <h3 className="text-lg font-bold">
+                                    {activeFilter === "all"
+                                        ? "No orders yet"
+                                        : `No ${activeFilter} orders`}
+                                </h3>
+
+                                <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                                    {activeFilter === "all"
+                                        ? "Your next favorite pizza is waiting. Explore our menu and place your first order!"
+                                        : `You don't have any ${activeFilter} orders at the moment.`}
+                                </p>
+
+                                {activeFilter === "all" ? (
+                                    <Link href="/menu" className="mt-6 rounded-xl">
+                                        Explore Menu
+                                        <ArrowRight className="ml-2 size-4" />
+                                    </Link>
+                                ) : (
+                                    <Button
+                                        variant="outline"
+                                        className="mt-6 rounded-xl"
+                                        onClick={() => setActiveFilter("all")}
+                                    >
+                                        View All Orders
+                                    </Button>
+                                )}
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        /* Order List */
+                        <div className="space-y-4">
+                            {filteredOrders.map((order, index) => (
+                                <motion.div
+                                    key={order._id}
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: index * 0.04 }}
+                                >
+                                    <OrderCard
+                                        order={order}
+                                        onView={() => setSelectedOrder(order)}
+                                        onCancel={() => setOrderToCancel(order)}
+                                    />
+                                </motion.div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            </div>
 
             {/* Order Details Dialog */}
             <Dialog
                 open={!!selectedOrder}
-                onOpenChange={(open) => !open && setSelectedOrder(null)}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedOrder(null);
+                }}
             >
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                <DialogContent className="max-h-[90vh] overflow-y-auto p-0 sm:max-w-xl">
                     {selectedOrder && (
                         <>
-                            <DialogHeader>
-                                <DialogTitle className="text-xl">
-                                    Order Details
-                                </DialogTitle>
-                                <DialogDescription>
-                                    Your order information and current status.
-                                </DialogDescription>
-                            </DialogHeader>
+                            <div className="border-b border-border/60 p-5 sm:p-6">
+                                <DialogHeader>
+                                    <div className="mb-3 flex items-center justify-between gap-3">
+                                        <Badge
+                                            variant="outline"
+                                            className={`gap-1.5 rounded-full px-3 py-1.5 capitalize ${getStatusStyle(selectedOrder.status)}`}
+                                        >
+                                            {getStatusIcon(selectedOrder.status)}
+                                            {selectedOrder.status}
+                                        </Badge>
 
-                            <div className="space-y-5">
-                                <div className="relative aspect-video overflow-hidden rounded-2xl bg-muted">
-                                    {selectedOrder.item?.images?.[0] ? (
-                                        <Image
-                                            src={selectedOrder.item.images[0]}
-                                            alt={selectedOrder.item.itemName}
-                                            fill
-                                            sizes="(max-width: 640px) 100vw, 500px"
-                                            className="object-cover"
-                                        />
-                                    ) : (
-                                        <div className="flex size-full items-center justify-center">
-                                            <Pizza className="size-12 text-muted-foreground" />
+                                        <span className="text-xs text-muted-foreground">
+                                            #{selectedOrder._id.slice(-8).toUpperCase()}
+                                        </span>
+                                    </div>
+
+                                    <DialogTitle className="text-xl font-black">
+                                        Order Details
+                                    </DialogTitle>
+
+                                    <DialogDescription>
+                                        Review your order and delivery information.
+                                    </DialogDescription>
+                                </DialogHeader>
+                            </div>
+
+                            <div className="space-y-5 p-5 sm:p-6">
+                                {/* Item */}
+                                <div className="flex gap-4">
+                                    <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-muted">
+                                        {selectedOrder.item?.image ? (
+                                            <Image
+                                                src={selectedOrder.item.image}
+                                                alt={selectedOrder.item.itemName || "Ordered item"}
+                                                fill
+                                                sizes="96px"
+                                                className="object-cover"
+                                            />
+                                        ) : (
+                                            <div className="flex size-full items-center justify-center">
+                                                <Pizza className="size-8 text-muted-foreground" />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex min-w-0 flex-1 flex-col justify-center">
+                                        <h3 className="font-bold">
+                                            {selectedOrder.item?.itemName || "Menu item"}
+                                        </h3>
+
+                                        {selectedOrder.item?.category && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {selectedOrder.item.category}
+                                            </p>
+                                        )}
+
+                                        <p className="mt-2 text-lg font-black text-primary">
+                                            {formatPrice(selectedOrder.item?.price || 0)}
+                                        </p>
+
+                                        <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                            <Store className="size-3.5" />
+                                            {selectedOrder.vendor?.businessName || "Restaurant"}
                                         </div>
+                                    </div>
+                                </div>
+
+                                <div className="h-px bg-border/60" />
+
+                                {/* Delivery Details */}
+                                <div className="space-y-4">
+                                    <h4 className="text-sm font-bold">
+                                        Delivery Information
+                                    </h4>
+
+                                    <DetailRow
+                                        icon={<CalendarDays />}
+                                        label="Delivery Date"
+                                        value={formatDate(selectedOrder.deliveryDate)}
+                                    />
+
+                                    <DetailRow
+                                        icon={<MapPin />}
+                                        label="Delivery Address"
+                                        value={selectedOrder.deliveryAddress}
+                                    />
+
+                                    <DetailRow
+                                        icon={<Phone />}
+                                        label="Contact Number"
+                                        value={selectedOrder.customerPhone || "Not provided"}
+                                    />
+
+                                    <DetailRow
+                                        icon={<Clock3 />}
+                                        label="Requested On"
+                                        value={formatDate(selectedOrder.createdAt as string)}
+                                    />
+
+                                    {selectedOrder.message && (
+                                        <DetailRow
+                                            icon={<MessageSquare />}
+                                            label="Additional Instructions"
+                                            value={selectedOrder.message}
+                                        />
                                     )}
                                 </div>
 
-                                <div className="flex items-start justify-between gap-3">
+                                <div className="h-px bg-border/60" />
+
+                                {/* Payment */}
+                                <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-4">
                                     <div>
-                                        <h3 className="text-lg font-bold">
-                                            {selectedOrder.item?.itemName}
-                                        </h3>
-                                        <p className="mt-1 font-semibold text-primary">
-                                            {formatPrice(selectedOrder.item?.price || 0)}
+                                        <p className="text-sm font-semibold">
+                                            Payment Method
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Pay when your order arrives
                                         </p>
                                     </div>
 
-                                    <Badge
-                                        variant="outline"
-                                        className={`gap-1.5 capitalize ${getStatusStyle(selectedOrder.status)}`}
-                                    >
-                                        {getStatusIcon(selectedOrder.status)}
-                                        {selectedOrder.status}
+                                    <Badge variant="secondary" className="rounded-full">
+                                        Cash on Delivery
                                     </Badge>
                                 </div>
 
-                                <div className="rounded-2xl border bg-muted/30 p-4">
-                                    <div className="flex items-center gap-3">
-                                        {selectedOrder.vendor?.logo ? (
-                                            <div className="relative size-12 overflow-hidden rounded-xl bg-background">
-                                                <Image
-                                                    src={selectedOrder.vendor.logo}
-                                                    alt={selectedOrder.vendor.businessName}
-                                                    fill
-                                                    sizes="48px"
-                                                    className="object-cover"
-                                                />
-                                            </div>
-                                        ) : (
-                                            <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                                <Store className="size-5" />
-                                            </div>
-                                        )}
-
-                                        <div className="min-w-0">
-                                            <p className="text-xs text-muted-foreground">
-                                                Restaurant
-                                            </p>
-                                            <p className="truncate font-semibold">
-                                                {selectedOrder.vendor?.businessName || "Restaurant"}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {[selectedOrder.vendor?.area, selectedOrder.vendor?.city]
-                                                    .filter(Boolean)
-                                                    .join(", ")}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <p className="text-xs text-muted-foreground">
-                                            Delivery Date
-                                        </p>
-                                        <p className="mt-1 flex items-center gap-2 text-sm font-medium">
-                                            <CalendarDays className="size-4 text-primary" />
-                                            {formatDate(selectedOrder.deliveryDate)}
-                                        </p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-xs text-muted-foreground">
-                                            Request Date
-                                        </p>
-                                        <p className="mt-1 flex items-center gap-2 text-sm font-medium">
-                                            <Clock3 className="size-4 text-primary" />
-                                            {formatDate(selectedOrder.createdAt)}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <p className="text-xs text-muted-foreground">
-                                        Delivery Address
-                                    </p>
-                                    <p className="mt-1 flex items-start gap-2 text-sm font-medium">
-                                        <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                                        {selectedOrder.deliveryAddress}
-                                    </p>
-                                </div>
-
-                                {selectedOrder.message && (
-                                    <div>
-                                        <p className="text-xs text-muted-foreground">
-                                            Additional Message
-                                        </p>
-                                        <p className="mt-1 flex items-start gap-2 text-sm">
-                                            <MessageSquare className="mt-0.5 size-4 shrink-0 text-primary" />
-                                            {selectedOrder.message}
-                                        </p>
-                                    </div>
+                                {/* Actions */}
+                                {selectedOrder.status === "pending" && (
+                                    <Button
+                                        variant="outline"
+                                        className="w-full rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        onClick={() => {
+                                            setOrderToCancel(selectedOrder);
+                                            setSelectedOrder(null);
+                                        }}
+                                    >
+                                        <X className="mr-2 size-4" />
+                                        Cancel This Order
+                                    </Button>
                                 )}
-
-                                <div className="border-t pt-4">
-                                    {selectedOrder.status === "pending" ? (
-                                        <Button
-                                            variant="destructive"
-                                            className="w-full"
-                                            onClick={() => setOrderToCancel(selectedOrder)}
-                                        >
-                                            <X className="mr-2 size-4" />
-                                            Cancel This Order
-                                        </Button>
-                                    ) : (
-                                        <p className="text-center text-sm text-muted-foreground">
-                                            {selectedOrder.status === "accepted"
-                                                ? "This order has been accepted and can no longer be cancelled."
-                                                : selectedOrder.status === "rejected"
-                                                    ? "This order was rejected and cannot be cancelled."
-                                                    : "This order has already been cancelled."}
-                                        </p>
-                                    )}
-                                </div>
                             </div>
                         </>
                     )}
@@ -781,11 +857,20 @@ export default function CustomerDashboardPage() {
             {/* Cancel Confirmation */}
             <AlertDialog
                 open={!!orderToCancel}
-                onOpenChange={(open) => !open && !cancelling && setOrderToCancel(null)}
+                onOpenChange={(open) => {
+                    if (!open && !cancelling) setOrderToCancel(null);
+                }}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="rounded-2xl sm:max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+                        <div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-destructive/10">
+                            <AlertCircle className="size-6 text-destructive" />
+                        </div>
+
+                        <AlertDialogTitle>
+                            Cancel this order?
+                        </AlertDialogTitle>
+
                         <AlertDialogDescription>
                             Are you sure you want to cancel{" "}
                             <span className="font-semibold text-foreground">
@@ -796,25 +881,209 @@ export default function CustomerDashboardPage() {
                     </AlertDialogHeader>
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={cancelling}>
+                        <AlertDialogCancel
+                            disabled={cancelling}
+                            className="rounded-xl"
+                        >
                             Keep Order
                         </AlertDialogCancel>
+
                         <AlertDialogAction
-                            onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                            disabled={cancelling}
+                            onClick={(event) => {
                                 event.preventDefault();
                                 void handleCancelOrder();
                             }}
-                            disabled={cancelling}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            {cancelling && (
-                                <Loader2 className="mr-2 size-4 animate-spin" />
+                            {cancelling ? (
+                                <>
+                                    <Loader2 className="mr-2 size-4 animate-spin" />
+                                    Cancelling...
+                                </>
+                            ) : (
+                                "Yes, Cancel Order"
                             )}
-                            {cancelling ? "Cancelling..." : "Yes, Cancel Order"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+        </div>
+    );
+}
+
+// Order Card
+function OrderCard({
+    order,
+    onView,
+    onCancel,
+}: {
+    order: Order;
+    onView: () => void;
+    onCancel: () => void;
+}) {
+    return (
+        <Card className="group overflow-hidden border-border/60 transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+            <CardContent className="p-0">
+                {/* Main Content */}
+                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+                    {/* Product */}
+                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                        <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
+                            {order.item?.image ? (
+                                <Image
+                                    src={order.item.image}
+                                    alt={order.item.itemName || "Ordered item"}
+                                    fill
+                                    sizes="96px"
+                                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                                />
+                            ) : (
+                                <div className="flex size-full items-center justify-center">
+                                    <Pizza className="size-8 text-muted-foreground" />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="min-w-0 space-y-1.5">
+                            <h3 className="truncate font-bold sm:text-base">
+                                {order.item?.itemName || "Menu item"}
+                            </h3>
+
+                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Store className="size-3.5 shrink-0" />
+                                <span className="truncate">
+                                    {order.vendor?.businessName || "Restaurant"}
+                                </span>
+                            </div>
+
+                            <p className="text-base font-extrabold text-primary">
+                                {formatPrice(order.item?.price || 0)}
+                            </p>
+
+                            <p className="text-[11px] text-muted-foreground">
+                                Order #{order._id.slice(-8).toUpperCase()}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Status */}
+                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Order Status
+                        </span>
+
+                        <Badge
+                            variant="outline"
+                            className={`gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusStyle(order.status)}`}
+                        >
+                            {getStatusIcon(order.status)}
+                            {order.status}
+                        </Badge>
+                    </div>
+                </div>
+
+                {/* Delivery Summary */}
+                <div className="grid gap-4 border-t border-border/60 bg-muted/20 px-4 py-4 sm:grid-cols-3 sm:px-5">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <CalendarDays className="size-4 text-primary" />
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-[11px] text-muted-foreground">
+                                Delivery Date
+                            </p>
+                            <p className="mt-1 text-sm font-semibold">
+                                {formatDate(order.deliveryDate)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <MapPin className="size-4 text-primary" />
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-[11px] text-muted-foreground">
+                                Delivery Address
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-sm font-semibold leading-relaxed">
+                                {order.deliveryAddress}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                            <Clock3 className="size-4 text-primary" />
+                        </div>
+
+                        <div className="min-w-0">
+                            <p className="text-[11px] text-muted-foreground">
+                                Requested On
+                            </p>
+                            <p className="mt-1 text-sm font-semibold">
+                                {formatDate(order.createdAt as string)}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-col gap-2 border-t border-border/60 p-3 sm:flex-row sm:justify-end sm:p-4">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onView}
+                        className="w-full rounded-xl sm:w-auto"
+                    >
+                        <Eye className="mr-2 size-4" />
+                        View Details
+                    </Button>
+
+                    {order.status === "pending" && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onCancel}
+                            className="w-full rounded-xl border border-red-400 text-destructive hover:bg-destructive hover:text-destructive flex items center sm:w-auto"
+                        >
+                            <X className="size-4" />
+                            <span>Cancel Order</span>
+                        </Button>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+// Reusable detail row
+function DetailRow({
+    icon,
+    label,
+    value,
+}: {
+    icon: React.ReactNode;
+    label: string;
+    value: string;
+}) {
+    return (
+        <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">
+                {icon}
+            </div>
+
+            <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">
+                    {label}
+                </p>
+                <p className="mt-1 wrap-break-word text-sm font-medium leading-relaxed">
+                    {value}
+                </p>
+            </div>
         </div>
     );
 }

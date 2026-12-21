@@ -170,9 +170,8 @@ export default function ExplorePlansPage() {
 
           <div className="relative z-10 my-7">
             <div className="flex items-baseline gap-2">
-              <span className="text-5xl font-black tracking-tight">
-                Premium
-              </span>
+              <span className="text-5xl font-black tracking-tight">$99</span>
+              <span className="text-sm text-muted-foreground">/ one time</span>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               Unlock your {"restaurant's"} full potential.

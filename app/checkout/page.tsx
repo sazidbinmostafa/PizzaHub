@@ -446,12 +446,12 @@ export default function CheckoutPage({ searchParams }: { searchParams: Promise<{
                                             $99
                                         </span>
                                         <span className="pb-1.5 text-sm text-white/80">
-                                            USD / year
+                                            USD
                                         </span>
                                     </div>
 
                                     <p className="mt-1 text-xs text-white/75">
-                                        Just $8.25 per month, billed annually.
+                                        Just Pay Once and Unlock All Access
                                     </p>
                                 </div>
                             </div>
@@ -492,11 +492,6 @@ export default function CheckoutPage({ searchParams }: { searchParams: Promise<{
                                     <div className="flex justify-between text-muted-foreground">
                                         <span>Premium Subscription</span>
                                         <span>$99.00</span>
-                                    </div>
-
-                                    <div className="flex justify-between text-muted-foreground">
-                                        <span>Billing Period</span>
-                                        <span>1 Year</span>
                                     </div>
 
                                     <div className="flex justify-between text-muted-foreground">
