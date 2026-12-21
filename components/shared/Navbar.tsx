@@ -47,6 +47,7 @@ function Navbar() {
     const navLinks = [
         { label: "Home", href: "/" },
         { label: "Browse Menu", href: "/menu" },
+        { label: "About Us", href: "/about" },
     ];
 
     const isActive = (href: string) => {

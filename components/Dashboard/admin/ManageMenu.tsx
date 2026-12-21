@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,8 +19,8 @@ import {
     Store,
     Filter,
     AlertCircle,
-    Triangle,
     TriangleAlert,
+    ArrowUpDown,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -47,6 +48,15 @@ const statusOptions = [
     { label: "Inactive", value: "inactive" },
 ];
 
+const sortOptions = [
+    { label: "Newest First", value: "newest" },
+    { label: "Oldest First", value: "oldest" },
+    { label: "Price: Low to High", value: "price-asc" },
+    { label: "Price: High to Low", value: "price-desc" },
+    { label: "Name: A to Z", value: "name-asc" },
+    { label: "Name: Z to A", value: "name-desc" },
+];
+
 const statusStyles: Record<MenuStatus, string> = {
     pending: "border-amber-500/20 bg-amber-500/10 text-amber-600",
     approved: "border-green-500/20 bg-green-500/10 text-green-600",
@@ -67,6 +77,7 @@ export default function ManageMenu() {
     const [refreshing, setRefreshing] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+    const [sortBy, setSortBy] = useState("newest");
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -189,7 +200,6 @@ export default function ManageMenu() {
 
     // Delete menu item
     const handleDelete = async (id: string) => {
-
         try {
             setDeletingId(id);
 
@@ -224,10 +234,10 @@ export default function ManageMenu() {
         }
     };
 
-    // Search and filter
+    // Search, filter, and sort
     const filteredItems = useMemo(() => {
-        return menuItems.filter((item) => {
-            const vendor = item.vendorName;
+        const filtered = menuItems.filter((item) => {
+            const vendor = item.vendorName || "";
 
             const searchValue = search.toLowerCase();
 
@@ -242,7 +252,36 @@ export default function ManageMenu() {
 
             return matchesSearch && matchesStatus;
         });
-    }, [menuItems, search, statusFilter]);
+
+        return filtered.sort((a, b) => {
+            switch (sortBy) {
+                case "oldest":
+                    return (
+                        new Date(a.createdAt || 0).getTime() -
+                        new Date(b.createdAt || 0).getTime()
+                    );
+
+                case "price-asc":
+                    return Number(a.price || 0) - Number(b.price || 0);
+
+                case "price-desc":
+                    return Number(b.price || 0) - Number(a.price || 0);
+
+                case "name-asc":
+                    return (a.itemName || "").localeCompare(b.itemName || "");
+
+                case "name-desc":
+                    return (b.itemName || "").localeCompare(a.itemName || "");
+
+                case "newest":
+                default:
+                    return (
+                        new Date(b.createdAt || 0).getTime() -
+                        new Date(a.createdAt || 0).getTime()
+                    );
+            }
+        });
+    }, [menuItems, search, statusFilter, sortBy]);
 
     const stats = useMemo(() => ({
         total: menuItems.length,
@@ -400,7 +439,7 @@ export default function ManageMenu() {
                             </h2>
 
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Search, filter, and manage restaurant menu items.
+                                Search, filter, sort, and manage restaurant menu items.
                             </p>
                         </div>
 
@@ -426,6 +465,26 @@ export default function ManageMenu() {
                                     className="h-11 w-full appearance-none rounded-xl border border-border bg-background pl-10 pr-4 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                                 >
                                     {statusOptions.map((option) => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Sorting */}
+                            <div className="relative sm:w-52">
+                                <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+
+                                <select
+                                    value={sortBy}
+                                    onChange={(event) => setSortBy(event.target.value)}
+                                    className="h-11 w-full appearance-none rounded-xl border border-border bg-background pl-10 pr-4 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                >
+                                    {sortOptions.map((option) => (
                                         <option
                                             key={option.value}
                                             value={option.value}
@@ -564,7 +623,7 @@ export default function ManageMenu() {
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {filteredItems.map((item, index) => {
                             const StatusIcon = statusIcons[item.status];
-                            const vendor = item.vendorName;
+                            const vendor = item.vendorName || "";
 
                             const imageUrl = item.image;
 
@@ -692,7 +751,7 @@ export default function ManageMenu() {
                                                         className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-500 transition hover:bg-yellow-500/20 disabled:opacity-50"
                                                     >
                                                         <TriangleAlert className="size-3.5" />
-                                                            Reject Approval
+                                                        Reject Approval
                                                     </button>
                                                 )}
 
@@ -743,8 +802,9 @@ export default function ManageMenu() {
                                             )}
                                         </div>
                                     </motion.article>
+
                                     <AlertDialog
-                                        open={!!deletingId}
+                                        open={deletingId === item._id}
                                         onOpenChange={(open) => !open && setDeletingId(null)}
                                     >
                                         <AlertDialogContent className="rounded-2xl">
@@ -764,8 +824,7 @@ export default function ManageMenu() {
 
                                                 <AlertDialogAction
                                                     onClick={() => {
-                                                        if (deletingId) void handleDelete(deletingId);
-                                                        setDeletingId(null);
+                                                        void handleDelete(item._id);
                                                     }}
                                                     className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                                 >
