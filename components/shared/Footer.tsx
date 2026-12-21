@@ -14,14 +14,12 @@ const footerLinks = {
     explore: [
         { label: "Home", href: "/" },
         { label: "Browse Menu", href: "/menu" },
-        { label: "Sign In", href: "/sign-in" },
-        { label: "Create Account", href: "/sign-up" },
+        { label: "About Us", href: "/about" },
     ],
     support: [
-        { label: "About Us", href: "/about" },
         { label: "Contact Us", href: "/contact" },
-        { label: "FAQs", href: "/faq" },
-        { label: "Privacy Policy", href: "/privacy-policy" },
+        { label: "Sign In", href: "/sign-in" },
+        { label: "Create Account", href: "/register" },
     ],
 };
 
@@ -207,7 +205,7 @@ function Footer() {
                 {/* Bottom Footer */}
                 <div className="flex flex-col items-center justify-between gap-4 border-t border-border py-6 text-center sm:flex-row sm:text-left">
                     <p className="text-sm text-muted-foreground">
-                        © <Suspense fallback={<span>2026</span>}><CurrentYear/></Suspense> PizzaHub. All rights
+                        © <Suspense fallback={<span>2026</span>}><CurrentYear /></Suspense> PizzaHub. All rights
                         reserved.
                     </p>
 
