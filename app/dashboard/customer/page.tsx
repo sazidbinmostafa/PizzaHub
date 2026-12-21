@@ -661,7 +661,7 @@ export default function CustomerDashboard() {
                                 </p>
 
                                 {activeFilter === "all" ? (
-                                    <Link href="/menu" className="mt-6 rounded-xl">
+                                    <Link href="/menu" className="rounded-xl shadow-lg shadow-primary/20 flex items-center px-5 py-1 bg-primary border border-primary hover:bg-primary/90 mt-3">
                                         Explore Menu
                                         <ArrowRight className="ml-2 size-4" />
                                     </Link>

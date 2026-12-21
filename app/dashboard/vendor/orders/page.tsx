@@ -32,32 +32,30 @@ interface Order {
     _id: string;
     vendorId: string;
     customerId: string;
+
     itemId: string;
     deliveryDate: string;
     deliveryAddress: string;
-    customerPhone?: string;
     message?: string;
     status: OrderStatus;
     createdAt?: string;
 
-    // Optional because your current backend does not populate customer.
-    customer?: {
-        name?: string;
-        email?: string;
-        image?: string;
+    item: {
+        name: string;
+        category: string;
+        price: number;
+        image: string;
     };
 
-    // Your order creation route stores an item snapshot.
-    item?: {
-        itemName?: string;
-        category?: string;
-        price?: number;
-        image?: string;
-        images?: string[];
-    };
+    customer: {
+        name: string,
+        email: string,
+        image?: string,
+        phone: string,
+    }
 
-    vendor?: {
-        businessName?: string;
+    vendor: {
+        businessName: string;
     };
 }
 
@@ -122,7 +120,7 @@ function StatusIcon({ status }: { status: OrderStatus }) {
 }
 
 function getItemImage(order: Order) {
-    return order.item?.image || order.item?.images?.[0] || "";
+    return order.item.image || "";
 }
 
 export default function VendorOrdersPage() {
@@ -290,16 +288,16 @@ export default function VendorOrdersPage() {
                 currentOrders.map((order) =>
                     order._id === orderId
                         ? {
-                              ...order,
-                              status: result.status ?? status,
-                          }
+                            ...order,
+                            status: result.status ?? status,
+                        }
                         : order
                 )
             );
 
             setSuccess(
                 result.message ||
-                    `Order ${status} successfully!`
+                `Order ${status} successfully!`
             );
         } catch (err) {
             setError(
@@ -339,11 +337,11 @@ export default function VendorOrdersPage() {
                 order.status === activeFilter;
 
             const searchableValues = [
-                order.customer?.name,
-                order.customer?.email,
+                order.customer.name,
+                order.customer.email,
                 order.customerId,
-                order.customerPhone,
-                order.item?.itemName,
+                order.customer.phone,
+                order.item.name,
                 order.deliveryAddress,
                 order._id,
             ];
@@ -515,9 +513,9 @@ export default function VendorOrdersPage() {
                             filter.value === "all"
                                 ? stats.total
                                 : orders.filter(
-                                      (order) =>
-                                          order.status === filter.value
-                                  ).length;
+                                    (order) =>
+                                        order.status === filter.value
+                                ).length;
 
                         const isActive =
                             activeFilter === filter.value;
@@ -528,20 +526,18 @@ export default function VendorOrdersPage() {
                                 onClick={() =>
                                     setActiveFilter(filter.value)
                                 }
-                                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                                    isActive
+                                className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${isActive
                                         ? "bg-orange-600 text-white shadow-sm shadow-orange-600/20"
                                         : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                                }`}
+                                    }`}
                             >
                                 {filter.label}
 
                                 <span
-                                    className={`rounded-md px-1.5 py-0.5 text-xs ${
-                                        isActive
+                                    className={`rounded-md px-1.5 py-0.5 text-xs ${isActive
                                             ? "bg-white/15 text-white"
                                             : "bg-muted text-muted-foreground"
-                                    }`}
+                                        }`}
                                 >
                                     {count}
                                 </span>
@@ -613,7 +609,7 @@ export default function VendorOrdersPage() {
 
                                             <div className="flex items-center gap-3">
                                                 <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500/10 text-orange-600">
-                                                    {order.customer?.image ? (
+                                                    {order.customer.image ? (
                                                         <Image
                                                             src={order.customer.image}
                                                             alt={
@@ -631,21 +627,18 @@ export default function VendorOrdersPage() {
 
                                                 <div className="min-w-0">
                                                     <p className="truncate text-sm font-semibold">
-                                                        {order.customer?.name ||
-                                                            `Customer #${order.customerId.slice(-6)}`}
+                                                        {order.customer.name}
                                                     </p>
-
                                                     <p className="truncate text-xs text-muted-foreground">
-                                                        {order.customer?.email ||
-                                                            "Customer details"}
+                                                        {order.customer.email }
                                                     </p>
                                                 </div>
                                             </div>
 
-                                            {order.customerPhone && (
+                                            {order.customer.phone && (
                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                     <Phone className="size-3.5 shrink-0 text-orange-500" />
-                                                    {order.customerPhone}
+                                                    {order.customer.phone}
                                                 </div>
                                             )}
                                         </div>
@@ -661,10 +654,7 @@ export default function VendorOrdersPage() {
                                                     {image ? (
                                                         <Image
                                                             src={image}
-                                                            alt={
-                                                                order.item?.itemName ||
-                                                                "Menu item"
-                                                            }
+                                                            alt={order.item.name}
                                                             fill
                                                             sizes="56px"
                                                             className="object-cover"
@@ -678,7 +668,7 @@ export default function VendorOrdersPage() {
 
                                                 <div className="min-w-0">
                                                     <p className="truncate text-sm font-semibold">
-                                                        {order.item?.itemName ||
+                                                        {order.item.name ||
                                                             "Menu item"}
                                                     </p>
 

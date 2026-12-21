@@ -20,6 +20,7 @@ import {
     ShieldCheck,
     LogOut,
     X,
+    ShoppingBag,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -49,6 +50,11 @@ const navItems = [
         label: "Manage Menu",
         href: "/dashboard/admin/menu",
         icon: UtensilsCrossed,
+    },
+    {
+        label: "All Orders",
+        href: "/dashboard/admin/orders",
+        icon: ShoppingBag,
     },
     {
         label: "Transactions",

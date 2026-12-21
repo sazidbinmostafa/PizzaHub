@@ -87,7 +87,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
     const [submitting, setSubmitting] = useState(false);
 
     const [phone, setPhone] = useState("");
-    const [deliveryDate, setDeliveryDate] = useState("");
+    const [deliveryDate, setDeliveryDate] = useState(getTodayDate());
     const [deliveryAddress, setDeliveryAddress] = useState("");
     const [message, setMessage] = useState("");
 
@@ -201,7 +201,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
 
     // Reset Order Form
     function resetOrderForm() {
-        setDeliveryDate("");
+        setDeliveryDate(getTodayDate());
         setDeliveryAddress("");
         setPhone("");
         setMessage("");
@@ -210,6 +210,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
     // Submit Order
     async function handleSubmitOrder(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        console.log(phone)
 
         if (!userId || !item?._id || !canOrder) {
             toast.error("You are not allowed to place this order.");
@@ -245,11 +246,16 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    customerId: userId,
                     itemId: item._id,
+                    customerId: user.id,
+                    customerInfo: {
+                        name: user.name,
+                        email: user.email,
+                        image: user?.image,
+                        phone: phone,
+                    },
                     deliveryDate,
                     deliveryAddress: deliveryAddress.trim(),
-                    customerPhone: phone,
                     message: message.trim(),
                 }),
             });

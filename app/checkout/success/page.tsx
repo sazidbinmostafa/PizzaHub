@@ -27,7 +27,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     const {status, metadata} = await stripe.checkout.sessions.retrieve(session_id, {
         expand: ['line_items', 'payment_intent']
     })
-
+    
     if (status === 'open') {
         return redirect('/')
     }
