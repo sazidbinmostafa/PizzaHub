@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { MenuCard } from "@/components/Menu/MenuCard";
 import { MenuItem } from "@/types/MenuItem";
+import { authClient } from "@/lib/auth-client";
+import { authClientFetch } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -48,13 +50,12 @@ export default function VendorDetails({
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const { data: session, isPending } = authClient.useSession();
 
     useEffect(() => {
         const fetchVendor = async () => {
             try {
-                const response = await fetch(
-                    `${API_URL}/vendor/${encodeURIComponent(vendorId)}`
-                );
+                const response = await authClientFetch(session, `${API_URL}/vendor/${encodeURIComponent(vendorId)}`)
 
                 const data = await response.json();
 
@@ -73,9 +74,7 @@ export default function VendorDetails({
             }
 
             try {
-                const response = await fetch(
-                    `${API_URL}/menu-items?vendorId=${encodeURIComponent(vendorId)}&visibility=public`
-                );
+                const response = await authClientFetch(session, `${API_URL}/menu-items?vendorId=${encodeURIComponent(vendorId)}&visibility=public`)
 
                 const data = await response.json();
 
@@ -97,9 +96,9 @@ export default function VendorDetails({
         };
 
         fetchVendor();
-    }, [vendorId]);
+    }, [vendorId, session]);
 
-    if (loading) {
+    if (loading || isPending) {
         return (
             <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
                 <div className="h-64 animate-pulse rounded-3xl bg-muted sm:h-80" />

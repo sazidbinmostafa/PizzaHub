@@ -35,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { MenuItem } from "@/types/MenuItem";
 import { useRouter } from "next/navigation";
+import { authClientFetch, protectedMutation } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -73,8 +74,8 @@ function formatUSPhone(value: string) {
 export default function MenuItemDetailsClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
 
-    const { data: session, isPending: sessionLoading } =
-        authClient.useSession();
+    const { data: session, isPending: sessionLoading } = authClient.useSession();
+    
 
     const router = useRouter();
 
@@ -102,13 +103,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
                 setLoading(true);
                 setError("");
 
-                const response = await fetch(
-                    `${API_URL}/menu-items/${encodeURIComponent(id)}`,
-                    {
-                        cache: "no-store",
-                        signal: controller.signal,
-                    }
-                );
+                const response = await authClientFetch(session, `${API_URL}/menu-items/${encodeURIComponent(id)}`);
 
                 const data = await response.json().catch(() => null);
 
@@ -148,7 +143,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
         void fetchMenuItem();
 
         return () => controller.abort();
-    }, [id]);
+    }, [id, session]);
 
     const user = session?.user;
 
@@ -240,12 +235,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
         try {
             setSubmitting(true);
 
-            const response = await fetch(`${API_URL}/orders`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
+            const response = await protectedMutation(session, `${API_URL}/orders`,  "POST",{
                     itemId: item._id,
                     customerId: user.id,
                     customerInfo: {
@@ -257,8 +247,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
                     deliveryDate,
                     deliveryAddress: deliveryAddress.trim(),
                     message: message.trim(),
-                }),
-            });
+                })
 
             const data = await response.json().catch(() => null);
 

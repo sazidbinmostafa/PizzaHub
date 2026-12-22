@@ -24,6 +24,7 @@ import {
     Phone,
     Inbox,
 } from "lucide-react";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 type OrderStatus = "pending" | "accepted" | "rejected" | "cancelled";
 type FilterStatus = "all" | OrderStatus;
@@ -141,18 +142,9 @@ export default function VendorOrdersPage() {
     const vendorId = session?.user?.id;
 
     const fetchOrders = useCallback(
-        async (id: string, signal?: AbortSignal): Promise<Order[]> => {
-            if (!API_URL) {
-                throw new Error("API URL is not configured.");
-            }
+        async (id: string,): Promise<Order[]> => {
 
-            const response = await fetch(
-                `${API_URL}/vendor/orders?vendorId=${encodeURIComponent(id)}`,
-                {
-                    cache: "no-store",
-                    signal,
-                }
-            );
+            const response = await authClientFetch(session,`${API_URL}/vendor/orders?vendorId=${encodeURIComponent(id)}`);
 
             const result = await response.json();
 
@@ -165,7 +157,7 @@ export default function VendorOrdersPage() {
             // Your backend returns a plain array.
             return Array.isArray(result) ? result : result.data ?? [];
         },
-        []
+        [session]
     );
 
     // Load orders.
@@ -178,7 +170,6 @@ export default function VendorOrdersPage() {
             try {
                 const data = await fetchOrders(
                     vendorId,
-                    controller.signal
                 );
 
                 if (!controller.signal.aborted) {
@@ -206,8 +197,6 @@ export default function VendorOrdersPage() {
             }
         };
 
-        // Defer the request so the effect does not synchronously
-        // trigger state updates through loadOrders().
         void Promise.resolve().then(loadOrders);
 
         return () => controller.abort();
@@ -259,17 +248,9 @@ export default function VendorOrdersPage() {
                 throw new Error("API URL is not configured.");
             }
 
-            const response = await fetch(
-                `${API_URL}/vendor/orders/${encodeURIComponent(orderId)}`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
+            const response = await protectedMutation(session, `${API_URL}/vendor/orders/${encodeURIComponent(orderId)}`, "PATCH", {
                         vendorId,
                         status,
-                    }),
                 }
             );
 
@@ -280,10 +261,6 @@ export default function VendorOrdersPage() {
                     result.message || "Failed to update order."
                 );
             }
-
-            // IMPORTANT:
-            // Your PATCH route returns { success, message, status },
-            // NOT an updated order array.
             setOrders((currentOrders) =>
                 currentOrders.map((order) =>
                     order._id === orderId
@@ -384,7 +361,9 @@ export default function VendorOrdersPage() {
             </div>
         );
     }
-
+    if(!isPending){
+        requireClientRole(session, "vendor")
+    }
     return (
         <div className="mx-auto w-full max-w-6xl space-y-8 pb-12">
             {/* Header */}

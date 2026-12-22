@@ -34,6 +34,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { getMenuItemsCount } from "@/app/api/application";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -103,9 +104,7 @@ export default function AddMenuItemPage() {
 
     const checkRestaurantProfile = async () => {
       try {
-        const response = await fetch(
-          `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`
-        );
+        const response = await authClientFetch(session, `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`);
         const result = await response.json();
 
         if (!response.ok) {
@@ -146,7 +145,7 @@ export default function AddMenuItemPage() {
     return () => {
       cancelled = true;
     };
-  }, [vendorId, isPending, retryCount]);
+  }, [vendorId, isPending, retryCount, session]);
 
 
   const handleChange = (
@@ -253,7 +252,7 @@ export default function AddMenuItemPage() {
       return;
     }
 
-    const menuCountResult = await getMenuItemsCount(`vendorId=${vendorId}`)
+    const menuCountResult = await getMenuItemsCount(session, vendorId as string)
 
     // Check Menu Items Count and And Vendor Membership Status \\
     if (menuCountResult.count >= 3 && !isPremium) {
@@ -261,7 +260,7 @@ export default function AddMenuItemPage() {
       router.push("/explore-plans")
       return
     }
-    
+
     else {
       try {
         setLoading(true);
@@ -271,24 +270,18 @@ export default function AddMenuItemPage() {
         toast.loading("Creating your menu item...", {
           id: "menu-upload",
         });
-
-        const response = await fetch(`${API_URL}/menu-items`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ...formData,
-            vendorId,
-            vendorName: businessName,
-            itemName: formData.itemName.trim(),
-            description: formData.description.trim(),
-            location: formData.location.trim(),
-            price,
-            image: imageUrl,
-            status: "pending",
-          }),
-        });
+        const data = {
+          ...formData,
+          vendorId,
+          vendorName: businessName,
+          itemName: formData.itemName.trim(),
+          description: formData.description.trim(),
+          location: formData.location.trim(),
+          price,
+          image: imageUrl,
+          status: "pending",
+        }
+        const response = await protectedMutation(session, `${API_URL}/menu-items`, "POST", data);
 
         const result = await response.json();
 
@@ -470,7 +463,9 @@ export default function AddMenuItemPage() {
     );
   }
 
-
+  if(!isPending){
+        requireClientRole(session, "vendor")
+    }
   // Restaurant profile exists: show the Add Menu Item form.
   return (
     <div className="mx-auto max-w-5xl space-y-8">

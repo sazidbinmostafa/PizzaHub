@@ -19,9 +19,10 @@ import {
 
 import AuthHero from "@/components/shared/AuthHero";
 import { GoogleIcon } from "@/public/icons/icons";
-import { signUp } from "@/lib/auth-client";
+import { authClient, signUp } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
+import Loading from "@/app/loading";
 
 type AccountRole = "customer" | "vendor";
 
@@ -48,6 +49,10 @@ const itemVariants = {
 
 export default function RegisterPage() {
 
+    const { data: session, isPending: sessionLoading } = authClient.useSession();
+
+
+
     const [role, setRole] = useState<AccountRole>("customer");
 
     const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +65,16 @@ export default function RegisterPage() {
     const [loading, setLoading] = useState(false);
 
     const router = useRouter();
+
+
+
+    // Check Session Exists\\
+    if (sessionLoading) {
+        return <Loading />
+    }
+    if(session?.user){
+        return redirect("/")
+    }
 
     // Password validation rules
     const passwordRules = [
@@ -90,10 +105,10 @@ export default function RegisterPage() {
         password === confirmPassword;
 
     // Registration handler
-    const handleRegister = async ( event: FormEvent<HTMLFormElement>) => {
+    const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError("");
-        
+
         const form = event.currentTarget;
         const formData = new FormData(form);
 

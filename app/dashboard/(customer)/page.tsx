@@ -61,6 +61,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { redirect } from "next/navigation";
+import { authClientFetch, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -174,8 +176,7 @@ const getStatusIcon = (status: OrderStatus) => {
 };
 
 export default function CustomerDashboard() {
-    const { data: session, isPending: sessionLoading } =
-        authClient.useSession();
+    const { data: session, isPending: sessionLoading } = authClient.useSession();
 
     const user = session?.user as SessionUser | undefined;
 
@@ -194,6 +195,7 @@ export default function CustomerDashboard() {
 
     const [cancelling, setCancelling] = useState(false);
 
+
     // Fetch customer orders
     const fetchOrders = useCallback(
         async (customerId: string, isRefresh = false) => {
@@ -209,14 +211,9 @@ export default function CustomerDashboard() {
             } else {
                 setLoading(true);
             }
-
+            const url = `${API_URL}/orders?customerId=${encodeURIComponent(customerId)}`
             try {
-                const response = await fetch(
-                    `${API_URL}/orders?customerId=${encodeURIComponent(customerId)}`,
-                    {
-                        cache: "no-store",
-                    }
-                );
+                const response = await authClientFetch(session, url)
 
                 const result = await response.json();
 
@@ -244,7 +241,7 @@ export default function CustomerDashboard() {
                 setRefreshing(false);
             }
         },
-        []
+        [session]
     );
 
     // Initial loading
@@ -325,6 +322,10 @@ export default function CustomerDashboard() {
         setCancelling(true);
 
         try {
+            // Check User Exist \\
+            if (!user) {
+                return redirect("/register")
+            }
             const response = await fetch(
                 `${API_URL}/orders/${orderToCancel._id}/cancel`,
                 {
@@ -418,30 +419,7 @@ export default function CustomerDashboard() {
         );
     }
 
-    if (user.role !== "customer") {
-        return (
-            <div className="flex min-h-[70vh] items-center justify-center px-4">
-                <Card className="w-full max-w-md border-border/60">
-                    <CardContent className="flex flex-col items-center p-8 text-center">
-                        <AlertCircle className="mb-4 size-10 text-destructive" />
-
-                        <h2 className="text-xl font-bold">
-                            Access Restricted
-                        </h2>
-
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            This dashboard is available to customer accounts.
-                        </p>
-
-                        <Link href="/dashboard" className="mt-6 rounded-xl">
-                            Go to Dashboard
-                        </Link>
-                    </CardContent>
-                </Card>
-            </div>
-        );
-    }
-
+    requireClientRole(session, "customer")
     return (
         <div className="min-h-screen bg-background">
             <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">

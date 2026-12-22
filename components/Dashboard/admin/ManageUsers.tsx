@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { authClient } from "@/lib/auth-client";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -34,14 +36,13 @@ export default function ManageUsers() {
     const [role, setRole] = useState("all");
     const [loading, setLoading] = useState(true);
     const [updatingId, setUpdatingId] = useState<string | null>(null);
+    const { data: session, isPending } = authClient.useSession();
 
     const fetchUsers = async () => {
         try {
             setLoading(true);
 
-            const customerResponse = await fetch(
-                `${API_URL}/admin/users?role=customer`
-            );
+            const customerResponse = await authClientFetch(session, `${API_URL}/admin/users?role=customer`);
 
             const customerData = await customerResponse.json();
 
@@ -49,9 +50,7 @@ export default function ManageUsers() {
                 throw new Error(customerData.message || "Failed to load customers.");
             }
 
-            const vendorResponse = await fetch(
-                `${API_URL}/admin/users?role=vendor`
-            );
+            const vendorResponse = await authClientFetch(session,  `${API_URL}/admin/users?role=vendor`);
 
             const vendorData = await vendorResponse.json();
 
@@ -80,9 +79,7 @@ export default function ManageUsers() {
     useEffect(() => {
         const loadUsers = async () => {
             try {
-                const customerResponse = await fetch(
-                    `${API_URL}/admin/users?role=customer`
-                );
+                const customerResponse = await authClientFetch(session, `${API_URL}/admin/users?role=customer`);
 
                 const customerData = await customerResponse.json();
 
@@ -90,9 +87,7 @@ export default function ManageUsers() {
                     throw new Error(customerData.message || "Failed to load customers.");
                 }
 
-                const vendorResponse = await fetch(
-                    `${API_URL}/admin/users?role=vendor`
-                );
+                const vendorResponse = await authClientFetch(session, `${API_URL}/admin/users?role=vendor`);
 
                 const vendorData = await vendorResponse.json();
 
@@ -119,7 +114,7 @@ export default function ManageUsers() {
         };
 
         loadUsers();
-    }, []);
+    }, [session]);
     const filteredUsers = useMemo(() => {
         return users.filter((user) => {
             const matchesRole = role === "all" || user.role === role;
@@ -139,19 +134,8 @@ export default function ManageUsers() {
         try {
             setUpdatingId(user._id);
 
-            const response = await fetch(
-                `${API_URL}/admin/users/${user._id}/block`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        isBlocked: !user.isBlocked,
-                    }),
-                }
-            );
-                console.log(user._id)
+            const response = await protectedMutation(session, `${API_URL}/admin/users/${user._id}/block`, "PATCH", { isBlocked: !user.isBlocked});
+
 
             const data = await response.json();
 
@@ -180,6 +164,10 @@ export default function ManageUsers() {
     const totalVendors = users.filter((user) => user.role === "vendor").length;
     const totalCustomers = users.filter((user) => user.role === "customer").length;
     const blockedUsers = users.filter((user) => user.isBlocked).length;
+
+    if(!isPending){
+        requireClientRole(session, "admin")
+    }
 
     return (
         <div className="space-y-8 my-8 max-w-7xl mx-auto">
@@ -343,8 +331,8 @@ export default function ManageUsers() {
                                         <td className="px-4 py-4">
                                             <span
                                                 className={`rounded-full px-3 py-1 text-xs font-semibold ${user.isBlocked
-                                                        ? "bg-red-500/10 text-red-500"
-                                                        : "bg-emerald-500/10 text-emerald-500"
+                                                    ? "bg-red-500/10 text-red-500"
+                                                    : "bg-emerald-500/10 text-emerald-500"
                                                     }`}
                                             >
                                                 {user.isBlocked ? "Blocked" : "Active"}
@@ -356,8 +344,8 @@ export default function ManageUsers() {
                                                 onClick={() => handleBlockToggle(user)}
                                                 disabled={updatingId === user._id}
                                                 className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${user.isBlocked
-                                                        ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
-                                                        : "bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                                                    ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
+                                                    : "bg-red-500/10 text-red-500 hover:bg-red-500/20"
                                                     }`}
                                             >
                                                 {updatingId === user._id ? (

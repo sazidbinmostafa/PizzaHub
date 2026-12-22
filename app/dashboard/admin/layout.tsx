@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
@@ -19,7 +18,6 @@ import {
     Menu,
     ShieldCheck,
     LogOut,
-    X,
     ShoppingBag,
 } from "lucide-react";
 
@@ -34,6 +32,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
+import { requireClientRole } from "@/lib/core/client";
 
 const navItems = [
     {
@@ -76,11 +75,8 @@ const generalItems = [
     },
 ];
 
-function AdminDashboardContent({
-    children,
-}: {
-    children: ReactNode;
-}) {
+function AdminDashboardContent({children,}: {children: ReactNode;}) {
+
     const pathname = usePathname();
     const router = useRouter();
 
@@ -151,7 +147,9 @@ function AdminDashboardContent({
             </div>
         );
     }
-
+    if(!isPending){
+        requireClientRole(session, "admin")
+    }
     return (
         <div className="min-h-screen bg-background">
 

@@ -29,6 +29,8 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
+import { requireClientRole } from "@/lib/core/client";
+import { authClient } from "@/lib/auth-client";
 
 const navItems = [
     {
@@ -78,6 +80,7 @@ function VendorDashboardContent({
 }) {
     const pathname = usePathname();
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const { data: session, isPending } = authClient.useSession();
 
     const checkActive = (href: string) => {
         if (href === "/dashboard/vendor") {
@@ -94,6 +97,10 @@ function VendorDashboardContent({
     const currentPage =
         navItems.find((item) => checkActive(item.href))?.label ??
         (pathname === "/profile" ? "Account Settings" : "Vendor Workspace");
+
+    if (!isPending) {
+        requireClientRole(session, "vendor")
+    }
 
     return (
         <div className="min-h-screen bg-background">

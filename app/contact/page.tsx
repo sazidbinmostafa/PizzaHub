@@ -49,7 +49,7 @@ const topics = [
         title: "Order Assistance",
         description:
             "Need help with an order? Find support for ordering, delivery details, and order status.",
-        href: "/dashboard/customer/orders",
+        href: "/dashboard",
         link: "View My Orders",
     },
     {

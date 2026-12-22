@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -20,7 +19,6 @@ import {
     Filter,
     AlertCircle,
     TriangleAlert,
-    ArrowUpDown,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -35,6 +33,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { authClient } from "@/lib/auth-client";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -46,15 +46,6 @@ const statusOptions = [
     { label: "Approved", value: "approved" },
     { label: "Rejected", value: "rejected" },
     { label: "Inactive", value: "inactive" },
-];
-
-const sortOptions = [
-    { label: "Newest First", value: "newest" },
-    { label: "Oldest First", value: "oldest" },
-    { label: "Price: Low to High", value: "price-asc" },
-    { label: "Price: High to Low", value: "price-desc" },
-    { label: "Name: A to Z", value: "name-asc" },
-    { label: "Name: Z to A", value: "name-desc" },
 ];
 
 const statusStyles: Record<MenuStatus, string> = {
@@ -77,16 +68,16 @@ export default function ManageMenu() {
     const [refreshing, setRefreshing] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
-    const [sortBy, setSortBy] = useState("newest");
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const { data: session, isPending } = authClient.useSession();
 
     // Fetch menu items
     const fetchMenuItems = async () => {
         try {
             setRefreshing(true);
 
-            const response = await fetch(`${API_URL}/admin/menu-items`);
+            const response = await authClientFetch(session, `${API_URL}/admin/menu-items`);
             const data = await response.json();
 
             if (!response.ok) {
@@ -114,7 +105,7 @@ export default function ManageMenu() {
     useEffect(() => {
         const loadMenuItems = async () => {
             try {
-                const response = await fetch(`${API_URL}/admin/menu-items`);
+                const response = await authClientFetch(session, `${API_URL}/admin/menu-items`);
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -140,7 +131,7 @@ export default function ManageMenu() {
         };
 
         loadMenuItems();
-    }, []);
+    }, [session]);
 
     // Update menu item status
     const handleStatusChange = async (
@@ -150,16 +141,7 @@ export default function ManageMenu() {
         try {
             setUpdatingId(id);
 
-            const response = await fetch(
-                `${API_URL}/admin/menu-items/${id}/status`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ status }),
-                }
-            );
+            const response = await protectedMutation(session,`${API_URL}/admin/menu-items/${id}/status`, "PATCH", { status });
 
             const data = await response.json();
 
@@ -200,15 +182,12 @@ export default function ManageMenu() {
 
     // Delete menu item
     const handleDelete = async (id: string) => {
+
         try {
             setDeletingId(id);
 
-            const response = await fetch(
-                `${API_URL}/admin/menu-items/${id}`,
-                {
-                    method: "DELETE",
-                }
-            );
+            const response = await protectedMutation(session,
+                `${API_URL}/admin/menu-items/${id}`,"DELETE");
 
             const data = await response.json();
 
@@ -234,10 +213,10 @@ export default function ManageMenu() {
         }
     };
 
-    // Search, filter, and sort
+    // Search and filter
     const filteredItems = useMemo(() => {
-        const filtered = menuItems.filter((item) => {
-            const vendor = item.vendorName || "";
+        return menuItems.filter((item) => {
+            const vendor = item.vendorName;
 
             const searchValue = search.toLowerCase();
 
@@ -252,36 +231,7 @@ export default function ManageMenu() {
 
             return matchesSearch && matchesStatus;
         });
-
-        return filtered.sort((a, b) => {
-            switch (sortBy) {
-                case "oldest":
-                    return (
-                        new Date(a.createdAt || 0).getTime() -
-                        new Date(b.createdAt || 0).getTime()
-                    );
-
-                case "price-asc":
-                    return Number(a.price || 0) - Number(b.price || 0);
-
-                case "price-desc":
-                    return Number(b.price || 0) - Number(a.price || 0);
-
-                case "name-asc":
-                    return (a.itemName || "").localeCompare(b.itemName || "");
-
-                case "name-desc":
-                    return (b.itemName || "").localeCompare(a.itemName || "");
-
-                case "newest":
-                default:
-                    return (
-                        new Date(b.createdAt || 0).getTime() -
-                        new Date(a.createdAt || 0).getTime()
-                    );
-            }
-        });
-    }, [menuItems, search, statusFilter, sortBy]);
+    }, [menuItems, search, statusFilter]);
 
     const stats = useMemo(() => ({
         total: menuItems.length,
@@ -321,6 +271,10 @@ export default function ManageMenu() {
             background: "bg-red-500/10",
         },
     ];
+
+    if(!isPending){
+        requireClientRole(session, "admin")
+    }
 
     return (
         <div className="space-y-8 max-w-7xl mx-auto px-5">
@@ -439,7 +393,7 @@ export default function ManageMenu() {
                             </h2>
 
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Search, filter, sort, and manage restaurant menu items.
+                                Search, filter, and manage restaurant menu items.
                             </p>
                         </div>
 
@@ -465,26 +419,6 @@ export default function ManageMenu() {
                                     className="h-11 w-full appearance-none rounded-xl border border-border bg-background pl-10 pr-4 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                                 >
                                     {statusOptions.map((option) => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {/* Sorting */}
-                            <div className="relative sm:w-52">
-                                <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-                                <select
-                                    value={sortBy}
-                                    onChange={(event) => setSortBy(event.target.value)}
-                                    className="h-11 w-full appearance-none rounded-xl border border-border bg-background pl-10 pr-4 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                                >
-                                    {sortOptions.map((option) => (
                                         <option
                                             key={option.value}
                                             value={option.value}
@@ -623,7 +557,7 @@ export default function ManageMenu() {
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {filteredItems.map((item, index) => {
                             const StatusIcon = statusIcons[item.status];
-                            const vendor = item.vendorName || "";
+                            const vendor = item.vendorName;
 
                             const imageUrl = item.image;
 
@@ -751,7 +685,7 @@ export default function ManageMenu() {
                                                         className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-500 transition hover:bg-yellow-500/20 disabled:opacity-50"
                                                     >
                                                         <TriangleAlert className="size-3.5" />
-                                                        Reject Approval
+                                                            Reject Approval
                                                     </button>
                                                 )}
 
@@ -802,9 +736,8 @@ export default function ManageMenu() {
                                             )}
                                         </div>
                                     </motion.article>
-
                                     <AlertDialog
-                                        open={deletingId === item._id}
+                                        open={!!deletingId}
                                         onOpenChange={(open) => !open && setDeletingId(null)}
                                     >
                                         <AlertDialogContent className="rounded-2xl">
@@ -824,7 +757,8 @@ export default function ManageMenu() {
 
                                                 <AlertDialogAction
                                                     onClick={() => {
-                                                        void handleDelete(item._id);
+                                                        if (deletingId) void handleDelete(deletingId);
+                                                        setDeletingId(null);
                                                     }}
                                                     className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                                 >

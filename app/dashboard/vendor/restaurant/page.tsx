@@ -32,6 +32,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -87,7 +88,7 @@ export default function RestaurantProfilePage() {
 
         const loadProfile = async () => {
             try {
-                const response = await fetch(
+                const response = await authClientFetch(session, 
                     `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`
                 );
                 const result = await response.json();
@@ -129,7 +130,7 @@ export default function RestaurantProfilePage() {
         return () => {
             cancelled = true;
         };
-    }, [vendorId, isPending]);
+    }, [vendorId, isPending, session]);
 
     const updateField = (field: keyof RestaurantProfile, value: string) => {
         setProfile((current) => ({ ...current, [field]: value }));
@@ -194,11 +195,6 @@ export default function RestaurantProfilePage() {
             return;
         }
 
-        if (!API_URL) {
-            toast.error("API URL is not configured.");
-            return;
-        }
-
         if (!profile.businessName.trim() || !profile.email.trim() || !profile.phone.trim() || !profile.description.trim()) {
             toast.error("Please complete the required restaurant details.");
             return;
@@ -207,10 +203,7 @@ export default function RestaurantProfilePage() {
         try {
             setSaving(true);
 
-            const response = await fetch(`${API_URL}/vendors/me`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
+            const updatedProfile = {
                     ...profile,
                     businessName: profile.businessName.trim(),
                     description: profile.description.trim(),
@@ -218,8 +211,9 @@ export default function RestaurantProfilePage() {
                     phone: profile.phone.trim(),
                     isPremium: false,
                     vendorId,
-                }),
-            });
+                }
+
+            const response = await protectedMutation(session, `${API_URL}/vendors/me`, "PATCH", updatedProfile);
 
             const result = await response.json();
 
@@ -254,7 +248,7 @@ export default function RestaurantProfilePage() {
         // Reload the saved version so unsaved changes are discarded.
         if (!vendorId || !API_URL) return;
 
-        fetch(`${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`)
+        authClientFetch(session, `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`)
             .then((response) => response.json())
             .then((result) => {
                 if (result?.data) {
@@ -287,6 +281,10 @@ export default function RestaurantProfilePage() {
 
 
     const canEdit = editMode;
+
+    if(!isPending){
+        requireClientRole(session, "vendor")
+    }
 
     return (
         <div className="mx-auto max-w-5xl space-y-8 pb-10">

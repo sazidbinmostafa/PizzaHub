@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { redirect } from 'next/navigation'
 import { connection } from "next/server";
@@ -15,14 +14,18 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { stripe } from '@/lib/stripe'
 import { checkOutVerify, updateVendorMembership } from "@/lib/actions/payment";
+import { authClient } from "@/lib/auth-client";
+import Loading from "@/app/loading";
 export const instant = false;
 
 export default async function Success({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
     await connection()
     const { session_id } = await searchParams
+    const { data: session, isPending } = authClient.useSession();
 
-    if (!session_id)
-        throw new Error('Please provide a valid session_id')
+    if (!session_id){
+        return redirect("/checkout")
+    }
 
     const {status, metadata} = await stripe.checkout.sessions.retrieve(session_id, {
         expand: ['line_items', 'payment_intent']
@@ -33,11 +36,14 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     }
 
     if (status === 'complete') {
-        const result = await checkOutVerify(session_id)
+        const result = await checkOutVerify(session, session_id)
         if(result.success){
             const vendorId = metadata?.userId;
-            const updatedResult = await updateVendorMembership(vendorId as string)
+            const updatedResult = await updateVendorMembership(session, vendorId as string)
             console.log(updatedResult)
+        }
+        if(isPending){
+            return <Loading/>
         }
         return (
             <main className="relative min-h-screen overflow-hidden bg-background px-4 py-16">

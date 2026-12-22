@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
+import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClient } from "@/lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -126,12 +128,12 @@ export default function AdminDashboardOverview() {
     const [stats, setStats] = useState<DashboardStats>(initialStats);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-
+    const { data: session, isPending } = authClient.useSession();
     const fetchStats = async () => {
         try {
             setRefreshing(true);
 
-            const response = await fetch(`${API_URL}/admin/stats`);
+            const response = await authClientFetch(session, `${API_URL}/admin/stats`);
             const data = await response.json();
 
             if (!response.ok) {
@@ -162,7 +164,7 @@ export default function AdminDashboardOverview() {
     useEffect(() => {
         const loadStats = async () => {
             try {
-                const response = await fetch(`${API_URL}/admin/stats`);
+                const response = await authClientFetch(session, `${API_URL}/admin/stats`);
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -191,7 +193,11 @@ export default function AdminDashboardOverview() {
         };
 
         loadStats();
-    }, []);
+    }, [session]);
+
+    if(!isPending){
+        requireClientRole(session, "admin")
+    }
 
     return (
         <div className="space-y-8 my-8 max-w-7xl mx-auto">

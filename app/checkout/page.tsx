@@ -22,6 +22,7 @@ import {
     User,
     Phone,
 } from "lucide-react";
+import { authClientFetch } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -72,20 +73,16 @@ export default function CheckoutPage({ searchParams }: { searchParams: Promise<{
             try {
                 setProfileLoading(true);
                 setProfileError(false);
+                
+                const url = `${API_URL}/vendors/me?vendorId=${encodeURIComponent(user.id)}`
 
-                const response = await fetch(
-                    `${API_URL}/vendors/me?vendorId=${encodeURIComponent(user.id)}`
-                );
+                const response = await authClientFetch(session, url)
 
                 if (!response.ok) {
                     throw new Error("Failed to fetch vendor profile.");
                 }
 
                 const data = await response.json();
-
-                if (!data) {
-                    throw new Error("Restaurant profile not found.");
-                }
 
                 setVendor(data);
             } catch (error) {
@@ -97,7 +94,7 @@ export default function CheckoutPage({ searchParams }: { searchParams: Promise<{
         };
 
         fetchVendorProfile();
-    }, [user?.id]);
+    }, [user?.id, session]);
 
 
     const benefits = [

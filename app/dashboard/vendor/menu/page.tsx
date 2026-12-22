@@ -39,6 +39,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -198,7 +199,7 @@ export default function VendorMenuPage() {
       setRefreshing(true);
       setLoadError("");
 
-      const response = await fetch(`${API_URL}/vendor/menu-items?vendorId=${encodeURIComponent(vendorId)}`);
+      const response = await authClientFetch(session, `${API_URL}/vendor/menu-items?vendorId=${encodeURIComponent(vendorId)}`);
 
       const contentType = response.headers.get("content-type");
 
@@ -230,7 +231,7 @@ export default function VendorMenuPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [vendorId]);
+  }, [vendorId, session]);
 
   // Initial menu loading.
   useEffect(() => {
@@ -255,18 +256,10 @@ export default function VendorMenuPage() {
     try {
       setUpdatingId(item._id);
 
-      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(item._id)}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
+      const response = await protectedMutation(session, `${API_URL}/vendor/menu-items/${encodeURIComponent(item._id)}/status`, "PATCH", {
             vendorId,
             status: newStatus,
-          }),
-        }
-      );
+          });
 
       const contentType = response.headers.get("content-type");
 
@@ -310,12 +303,7 @@ export default function VendorMenuPage() {
   const handleDelete = async () => {
 
     try {
-      const response = await fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(deletingId as string)}?vendorId=${encodeURIComponent(vendorId as string)}`,
-        {
-          method: "DELETE",
-        }
-      );
-      console.log()
+      const response = await protectedMutation(session, `${API_URL}/vendor/menu-items/${encodeURIComponent(deletingId as string)}?vendorId=${encodeURIComponent(vendorId as string)}`,"DELETE");
 
       const contentType = response.headers.get("content-type");
 
@@ -459,7 +447,9 @@ export default function VendorMenuPage() {
       </div>
     );
   }
-
+  if(!isPending){
+        requireClientRole(session, "vendor")
+    }
   return (
     <div className="mx-auto max-w-6xl space-y-8">
 

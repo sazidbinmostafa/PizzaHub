@@ -14,6 +14,7 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { authClientFetch, requireClientRole } from "@/lib/core/client";
 
 interface Vendor {
     vendorId: string;
@@ -40,13 +41,7 @@ export default function VendorSubscriptionPage() {
 
         const fetchVendor = async () => {
             try {
-                const response = await fetch(
-                    `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`,
-                    {
-                        cache: "no-store",
-                        signal: controller.signal,
-                    }
-                );
+                const response = await authClientFetch(session, `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`);
 
                 if (!response.ok) {
                     throw new Error("Failed to fetch subscription details.");
@@ -70,7 +65,7 @@ export default function VendorSubscriptionPage() {
         fetchVendor();
 
         return () => controller.abort();
-    }, [vendorId, isPending]);
+    }, [vendorId, isPending, session]);
 
     const isPremium = vendor?.premium === true;
     const loading = Boolean(vendorId && loadedVendorId !== vendorId);
@@ -105,7 +100,9 @@ export default function VendorSubscriptionPage() {
             </div>
         );
     }
-
+    if(!isPending){
+        requireClientRole(session, "vendor")
+    }
     return (
         <div className="mx-auto w-full max-w-5xl space-y-8 pb-12">
 

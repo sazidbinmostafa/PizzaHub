@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -73,44 +74,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function getMenuItems(value: unknown): MenuItem[] {
-    let rows: unknown[] = [];
-
-    if (Array.isArray(value)) {
-        rows = value;
-    } else if (isRecord(value)) {
-        if (Array.isArray(value.data)) {
-            rows = value.data;
-        } else if (Array.isArray(value.menuItems)) {
-            rows = value.menuItems;
-        } else if (isRecord(value.data) && Array.isArray(value.data.menuItems)) {
-            rows = value.data.menuItems;
-        }
-    }
-
-    return rows.filter(isRecord).map((row) => ({
-        _id: String(row._id ?? ""),
-        vendorId: String(row.vendorId ?? ""),
-        itemName: String(row.itemName ?? ""),
-        category: String(row.category ?? "Other"),
-        description: String(row.description ?? ""),
-        price: Number(row.price ?? 0),
-        location: String(row.location ?? ""),
-        images: Array.isArray(row.images)
-            ? row.images.filter((image): image is string => typeof image === "string")
-            : typeof row.images === "string" && row.images
-                ? [row.images]
-                : [],
-        status: (
-            ["pending", "approved", "rejected", "inactive"].includes(
-                String(row.status),
-            )
-                ? String(row.status)
-                : "pending"
-        ) as MenuItemStatus,
-        createdAt: typeof row.createdAt === "string" ? row.createdAt : undefined,
-    }));
-}
 
 
 function getErrorMessage(value: unknown, fallback: string): string {
@@ -152,14 +115,13 @@ export default function EditMenuItemPage() {
         [],
     );
 
-    // Load this vendor's menu items and select the item being edited.
-    // State updates happen after the network response, not synchronously in the effect.
+    
     useEffect(() => {
         if (isPending || !vendorId || !API_URL || !itemId) return;
 
         let active = true;
 
-        fetch(`${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`)
+        authClientFetch(session, `${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`)
             .then(res => res.json())
             .then(result => {
                 if(!result){
@@ -193,7 +155,7 @@ export default function EditMenuItemPage() {
         return () => {
             active = false;
         };
-    }, [isPending, vendorId, itemId]);
+    }, [isPending, vendorId, itemId, session]);
 
     useEffect(() => {
         return () => {
@@ -301,14 +263,8 @@ export default function EditMenuItemPage() {
                 images: [imageUrl],
             };
 
-            const response = await fetch(
-                `${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`,
-                {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(updatedBody),
-                },
-            );
+            const response = await protectedMutation(session,
+                `${API_URL}/vendor/menu-items/${encodeURIComponent(itemId)}?vendorId=${encodeURIComponent(vendorId)}`, "PATCH", updatedBody);
 
             const result = await response.json();
 
@@ -385,7 +341,9 @@ export default function EditMenuItemPage() {
             </div>
         );
     }
-
+    if(!isPending){
+        requireClientRole(session, "vendor")
+    }
     return (
         <div className="mx-auto w-full max-w-5xl space-y-7 pb-12">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

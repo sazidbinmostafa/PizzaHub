@@ -17,9 +17,10 @@ import {
 
 import AuthHero from "@/components/shared/AuthHero";
 import { GoogleIcon } from "@/public/icons/icons";
-import { signIn } from "@/lib/auth-client";
+import { authClient, signIn } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
+import Loading from "@/app/loading";
 
 const containerVariants = {
     hidden: {},
@@ -43,6 +44,8 @@ const itemVariants = {
 };
 
 export default function LoginPage() {
+    const { data: session, isPending: sessionLoading } = authClient.useSession();
+
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
 
@@ -50,6 +53,14 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
 
     const router = useRouter();
+
+    // Check Session Exists\\
+    if (sessionLoading) {
+        return <Loading />
+    }
+    if(session?.user){
+        return redirect("/")
+    }
 
     const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();

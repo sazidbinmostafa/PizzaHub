@@ -24,6 +24,7 @@ import {
     Pizza,
     CalendarDays,
 } from "lucide-react";
+import { authClientFetch, requireClientRole } from "@/lib/core/client";
 
 type OrderStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
@@ -133,17 +134,9 @@ export default function VendorDashboardPage() {
 
             const [menuResponse, orderResponse, vendorResponse] =
                 await Promise.all([
-                    fetch(
-                        `${API_URL}/vendor/menu-items?vendorId=${encodeURIComponent(vendorId)}`,
-                        { cache: "no-store" }
-                    ),
-                    fetch(
-                        `${API_URL}/vendor/orders?vendorId=${encodeURIComponent(vendorId)}`,
-                        { cache: "no-store" }
-                    ),
-                    fetch(
-                        `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`,
-                        { cache: "no-store" }
+                    authClientFetch(session, `${API_URL}/vendor/menu-items?vendorId=${encodeURIComponent(vendorId)}`),
+                    authClientFetch(session, `${API_URL}/vendor/orders?vendorId=${encodeURIComponent(vendorId)}`),
+                    authClientFetch(session, `${API_URL}/vendors/me?vendorId=${encodeURIComponent(vendorId)}`,
                     ),
                 ]);
 
@@ -186,7 +179,7 @@ export default function VendorDashboardPage() {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [vendorId]);
+    }, [vendorId, session]);
 
     useEffect(() => {
         if (isPending || !vendorId) return;
@@ -288,6 +281,10 @@ export default function VendorDashboardPage() {
                 </p>
             </div>
         );
+    }
+
+    if(!isPending){
+        requireClientRole(session, "vendor")
     }
 
     return (

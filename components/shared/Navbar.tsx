@@ -42,7 +42,7 @@ function Navbar() {
     const { data: session, isPending } = authClient.useSession();
 
     const user = session?.user;
-    const dashboardURL = user?.role === "vendor" ? "/dashboard/vendor" : user?.role === "customer" ? "/dashboard/customer" : "/dashboard/admin";
+    const dashboardURL = user?.role === "vendor" ? "/dashboard/vendor" : user?.role === "customer" ? "/dashboard" : "/dashboard/admin";
 
     const navLinks = [
         { label: "Home", href: "/" },
