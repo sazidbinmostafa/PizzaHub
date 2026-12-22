@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -19,8 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { authClientFetch } from "@/lib/core/client";
 import { redirect } from "next/navigation";
-import { authClientFetch, } from "@/lib/core/client";
 
 type TransactionStatus = "paid" | "pending" | "failed" | "other";
 
@@ -126,63 +127,63 @@ function StatusBadge({ status }: { status: TransactionStatus }) {
     return <Badge variant="secondary">Unknown</Badge>;
 }
 
-async function getAdminData() {
-    const { data: session, isPending } = authClient.useSession();
-    const [transactionResponse, vendorResponse] = await Promise.all([
-        authClientFetch(session,`${API_URL}/admin/transactions`),
-        authClientFetch(session,`${API_URL}/admin/users?role=vendor`),
-    ]);
-
-    if (!transactionResponse.ok) {
-        throw new Error("Failed to fetch transactions.");
-    }
-
-    const transactionResult = await transactionResponse.json();
-    const vendorResult = vendorResponse.ok
-        ? await vendorResponse.json()
-        : [];
-
-    const transactionData: Transaction[] = Array.isArray(transactionResult)
-        ? transactionResult
-        : Array.isArray(transactionResult.data)
-            ? transactionResult.data
-            : [];
-
-    const vendorData: Vendor[] = Array.isArray(vendorResult)
-        ? vendorResult
-        : [];
-
-    // Match each transaction with its vendor user account.
-    const vendorMap = new Map(
-        vendorData.map((vendor) => [String(vendor._id), vendor])
-    );
-
-    const enrichedTransactions = transactionData.map((transaction) => ({
-        ...transaction,
-        vendor: transaction.vendorId
-            ? vendorMap.get(String(transaction.vendorId))
-            : undefined,
-    }));
-
-    if(!isPending) return enrichedTransactions;
-}
-
 export default function Transactions() {
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [search, setSearch] = useState("");
+
     const { data: session, isPending } = authClient.useSession();
 
     // Initial data fetch
     useEffect(() => {
         const loadTransactions = async () => {
             try {
-                if(!isPending && session?.user.role !== "admin"){
-                    return redirect("/")
+                if (isPending) return;
+
+                if (!session || session.user.role !== "admin") {
+                    return redirect("/");
                 }
-                const data = await getAdminData();
-                setTransactions(data ?? []);
+
+                const [transactionResponse, vendorResponse] = await Promise.all([
+                    authClientFetch(session, `${API_URL}/admin/transactions`),
+                    authClientFetch(session, `${API_URL}/admin/users?role=vendor`),
+                ]);
+
+                if (!transactionResponse.ok) {
+                    throw new Error("Failed to fetch transactions.");
+                }
+
+                const transactionResult = await transactionResponse.json();
+
+                const vendorResult = vendorResponse.ok
+                    ? await vendorResponse.json()
+                    : [];
+
+                const transactionData: Transaction[] = Array.isArray(transactionResult)
+                    ? transactionResult
+                    : Array.isArray(transactionResult.data)
+                        ? transactionResult.data
+                        : [];
+
+                const vendorData: Vendor[] = Array.isArray(vendorResult)
+                    ? vendorResult
+                    : [];
+
+                // Match each transaction with its vendor user account.
+                const vendorMap = new Map(
+                    vendorData.map((vendor) => [String(vendor._id), vendor])
+                );
+
+                const enrichedTransactions = transactionData.map((transaction) => ({
+                    ...transaction,
+                    vendor: transaction.vendorId
+                        ? vendorMap.get(String(transaction.vendorId))
+                        : undefined,
+                }));
+
+                setTransactions(enrichedTransactions);
+
             } catch (error) {
                 console.error("Transaction fetch error:", error);
                 toast.error("Could not load transactions.");
@@ -196,12 +197,50 @@ export default function Transactions() {
 
     // Refresh transactions and vendor information
     const handleRefresh = async () => {
+        if (!session || session.user.role !== "admin") return;
+
         setRefreshing(true);
 
         try {
-            const data = await getAdminData();
-            setTransactions(data ?? []);
+            const [transactionResponse, vendorResponse] = await Promise.all([
+                authClientFetch(session, `${API_URL}/admin/transactions`),
+                authClientFetch(session, `${API_URL}/admin/users?role=vendor`),
+            ]);
+
+            if (!transactionResponse.ok) {
+                throw new Error("Failed to fetch transactions.");
+            }
+
+            const transactionResult = await transactionResponse.json();
+
+            const vendorResult = vendorResponse.ok
+                ? await vendorResponse.json()
+                : [];
+
+            const transactionData: Transaction[] = Array.isArray(transactionResult)
+                ? transactionResult
+                : Array.isArray(transactionResult.data)
+                    ? transactionResult.data
+                    : [];
+
+            const vendorData: Vendor[] = Array.isArray(vendorResult)
+                ? vendorResult
+                : [];
+
+            const vendorMap = new Map(
+                vendorData.map((vendor) => [String(vendor._id), vendor])
+            );
+
+            const enrichedTransactions = transactionData.map((transaction) => ({
+                ...transaction,
+                vendor: transaction.vendorId
+                    ? vendorMap.get(String(transaction.vendorId))
+                    : undefined,
+            }));
+
+            setTransactions(enrichedTransactions);
             toast.success("Transactions updated.");
+
         } catch (error) {
             console.error("Transaction refresh error:", error);
             toast.error("Could not refresh transactions.");
@@ -222,9 +261,7 @@ export default function Transactions() {
             return (
                 vendorName.toLowerCase().includes(searchValue) ||
                 vendorEmail.toLowerCase().includes(searchValue) ||
-                transaction.customer_email
-                    ?.toLowerCase()
-                    .includes(searchValue) ||
+                transaction.customer_email?.toLowerCase().includes(searchValue) ||
                 transactionId?.toLowerCase().includes(searchValue)
             );
         });
@@ -257,7 +294,6 @@ export default function Transactions() {
             revenue,
         };
     }, [transactions]);
-
 
     return (
         <div className="space-y-8 max-w-6xl mx-auto">
@@ -345,9 +381,7 @@ export default function Transactions() {
                         <Input
                             placeholder="Search transactions..."
                             value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
+                            onChange={(event) => setSearch(event.target.value)}
                             className="w-full pl-9 sm:w-57.5"
                         />
                     </div>
@@ -425,7 +459,6 @@ export default function Transactions() {
                                 <tbody>
                                     {filteredTransactions.map((transaction) => {
                                         const status = getStatus(transaction);
-
                                         const transactionId = transaction.trxId;
 
                                         return (
@@ -451,7 +484,7 @@ export default function Transactions() {
                                                         className="font-mono text-xs text-muted-foreground"
                                                         title={transactionId}
                                                     >
-                                                        {transactionId}
+                                                        {transactionId || "—"}
                                                     </span>
                                                 </td>
 
@@ -466,7 +499,7 @@ export default function Transactions() {
 
                                                 <td className="px-5 py-4 font-semibold tabular-nums">
                                                     {formatAmount(
-                                                        Number(transaction.amount),
+                                                        Number(transaction.amount || 0),
                                                         transaction.currency
                                                     )}
                                                 </td>
