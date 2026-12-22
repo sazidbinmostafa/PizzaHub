@@ -170,10 +170,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
         isApproved &&
         isActive;
 
-    const vendorName =
-        item?.vendor?.businessName ||
-        item?.vendorName ||
-        "PizzaHub Restaurant";
+    const vendorName = item?.vendorName ;
 
     const vendorLocation =
         [item?.vendor?.area, item?.vendor?.city]
@@ -430,7 +427,7 @@ export default function MenuItemDetailsClient({ params }: { params: Promise<{ id
                                         <div className="relative size-11 overflow-hidden rounded-xl">
                                             <Image
                                                 src={item.vendor.logo}
-                                                alt={vendorName}
+                                                alt={item.vendorName}
                                                 fill
                                                 sizes="44px"
                                                 className="object-cover"

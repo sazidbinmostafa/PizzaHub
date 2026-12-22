@@ -54,7 +54,7 @@ export default function HeroSection() {
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
         {/* Hero Content */}
-        <div className="relative z-10">
+        <div className="relative z-10 cursor-default">
           <motion.div
             initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}

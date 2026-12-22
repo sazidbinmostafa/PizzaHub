@@ -10,11 +10,11 @@ export default function CTASection() {
             <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-primary px-6 py-16 text-center text-white md:px-12">
                 <Pizza className="mx-auto mb-5 size-12 text-accent" />
 
-                <h2 className="text-3xl font-bold md:text-4xl">
+                <h2 className="text-3xl font-bold md:text-4xl cursor-default">
                     Ready for Your Next Slice?
                 </h2>
 
-                <p className="mx-auto mt-4 max-w-xl leading-7 text-white/70">
+                <p className="mx-auto mt-4 max-w-xl leading-7 text-white/70 cursor-default">
                     Find your favorite flavors, customize your toppings and enjoy every bite.
                 </p>
                 <motion.div

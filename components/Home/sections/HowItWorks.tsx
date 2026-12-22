@@ -73,7 +73,7 @@ export default function HowItWorks() {
             <div className="pointer-events-none absolute -left-32 top-20 size-72 rounded-full bg-primary/5 blur-3xl" />
             <div className="pointer-events-none absolute -right-32 bottom-0 size-72 rounded-full bg-orange-500/5 blur-3xl" />
 
-            <div className="relative mx-auto max-w-7xl px-5 md:px-8">
+            <div className="relative mx-auto max-w-7xl px-5 md:px-8 cursor-default">
                 {/* Section heading */}
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}

@@ -345,7 +345,7 @@ useEffect(() => {
             ))}
           </div>
         ) : !error && filteredItems.length > 0 ? (
-          <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filteredItems.map((item) => (
               <MenuCard key={item._id} item={item} />
             ))}

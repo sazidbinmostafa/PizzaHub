@@ -18,7 +18,7 @@ export default function CategoriesSection() {
     return (
         <section className="bg-muted/40 py-20">
 
-            <div className="mx-auto max-w-7xl px-5 md:px-8">
+            <div className="mx-auto max-w-7xl px-5 md:px-8 cursor-default">
                 <div className="mb-10 text-center">
                     <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
                         Explore Categories
