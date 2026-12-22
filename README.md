@@ -1,36 +1,149 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PizzaHub --- Client
+
+The **PizzaHub Client** is the frontend application for PizzaHub, a
+pizza ordering and delivery platform. It allows customers to discover
+restaurants and menu items, place and manage orders, and gives vendors
+and administrators access to their respective dashboards.
+
+## Live Website
+
+-   **Live application:** [PizzaHub](https://pizza-hub-web.vercel.app/)
+-   **Client repository:** [PizzaHub Client](https://github.com/sazidbinmostafa/PizzaHub)
+-   **Server repository:** [PizzaHub Sever](https://github.com/sazidbinmostafa/Pizza-Hub-Server)
+
+
+## Features
+
+### Public
+
+-   Browse approved pizza menu items.
+-   View menu item details and restaurant profiles.
+-   Explore featured menu items from Premium vendors.
+-   View restaurant Premium badges.
+-   About and Contact pages.
+-   Responsive interface for desktop and mobile.
+
+### Customer
+
+-   Register and sign in.
+-   Browse menu items and restaurant profiles.
+-   Place orders with delivery details and an optional message.
+-   View order history and order status.
+-   Cancel orders while they are pending.
+
+### Vendor
+
+-   Manage restaurant profile information.
+-   Create, update, activate, deactivate, and delete menu items.
+-   View and manage incoming customer orders.
+-   Accept or reject pending orders.
+-   Access the Premium subscription feature.
+
+### Admin
+
+-   View platform statistics.
+-   Search and manage users.
+-   Block or unblock users.
+-   Review, approve, reject, and manage menu items.
+-   View transaction records.
+
+## Technology Stack
+
+-   **Next.js** --- React framework and App Router.
+-   **React** --- UI library.
+-   **TypeScript** --- type-safe application development.
+-   **Tailwind CSS** --- styling.
+-   **shadcn/ui** --- reusable UI components.
+-   **Better Auth** --- authentication client and session management.
+-   **Lucide React** --- icons.
+-   **Sonner** --- toast notifications.
+-   **Motion** --- animations, where used.
+
+The project may also include supporting packages configured in
+`package.json`. Refer to that file for the exact installed dependency
+versions.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+-   Node.js (LTS recommended).
+-   npm.
+-   The PizzaHub server running locally or a deployed server URL.
+
+### Installation
+
+Clone the client repository:
+
+``` bash
+git clone https://github.com/sazidbinmostafa/PizzaHub
+cd PizzaHub
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Install dependencies:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+``` bash
+npm install
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment Variables
 
-## Learn More
+Create a `.env.local` file in the client project root:
 
-To learn more about Next.js, take a look at the following resources:
+``` env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Set `NEXT_PUBLIC_API_URL` to your deployed backend URL when using the
+production website.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> Never place private API keys or server secrets in `NEXT_PUBLIC_`
+> environment variables. Values with this prefix are exposed to the
+> browser.
 
-## Deploy on Vercel
+### Run Locally
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Start the development server:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+``` bash
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+### Build for Production
+
+``` bash
+npm run build
+npm run start
+```
+
+## Connecting to the Server
+
+The client communicates with the PizzaHub Express API. Make sure the
+server is running and that its CORS configuration allows the client
+origin.
+
+-   **Local client:** `http://localhost:3000`
+-   **Local API:** `http://localhost:5000` (adjust if your server uses
+    another port)
+
+See the [PizzaHub Server
+repository](https://github.com/your-username/PizzaHub-server) for
+backend setup and environment variables.
+
+## Available Scripts
+
+  Command           Description
+  ----------------- ---------------------------------------
+  `npm install`     Install project dependencies.
+  `npm run dev`     Run the development server.
+  `npm run build`   Build the application for production.
+  `npm run start`   Run the production build.
+  `npm run lint`    Run linting, if configured.
+
+## Related Repository
+
+-   **Backend:** [PizzaHub
+    Server](https://github.com/sazidbinmostafa/Pizza-Hub-Server)
+
