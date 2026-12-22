@@ -1,5 +1,6 @@
 "use client"
 import { redirect } from "next/navigation";
+import { authClient } from "../auth-client";
 
 export type Session = {
     user: {
@@ -31,16 +32,21 @@ export const getClientToken = async (session: Session) => {
     if (!session || !session.session.token) {
         redirect("/unauthorized")
     }
-    const token = session.session.token;
-    return token
+    const { data } = await authClient.token();
+
+    const token = data?.token;
+    const sessionToken = session.session.token;
+
+    return [token, sessionToken]
 }
 
 export const authClientFetch = async (session: Session, api: string) => {
-    const token = await getClientToken(session);
-    console.log(token)
+    const [token, sessionToken] = await getClientToken(session);
+    
     const response = await fetch(api, {
         headers: {
-            authorization: `Bearer ${token}`
+            authorization: `Bearer ${token}`,
+            "x-session-token": sessionToken as string,
         }
     })
     return response

@@ -103,9 +103,15 @@ export default function LoginPage() {
         }
     };
 
-    const handleGoogleLogin = () => {
-        // Connect Better Auth Google OAuth here.
-        console.log("Google login will be connected.");
+    const handleGoogleLogin = async () => {
+        try {
+            await signIn.social({
+                provider: "google",
+                callbackURL: "/",
+            });
+        } catch {
+            toast.error("Google login failed. Please try again.");
+        }
     };
 
     const inputClasses =

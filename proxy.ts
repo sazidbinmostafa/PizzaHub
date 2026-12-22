@@ -9,7 +9,7 @@ export async function proxy(request: NextRequest) {
     });
 
     if (!session) {
-        const loginUrl = new URL("/login", request.url);
+        const loginUrl = new URL("/sign-in", request.url);
         return NextResponse.redirect(loginUrl);
     }
 
