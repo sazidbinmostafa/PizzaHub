@@ -53,12 +53,13 @@ export const authClientFetch = async (session: Session, api: string) => {
 }
 
 export const protectedMutation = async (session: Session, api: string, method: string, data?: unknown) => {
-    const token = await getClientToken(session);
+    const [token, sessionToken] = await getClientToken(session);
     const response = await fetch(api, {
         method,
         headers: {
             "Content-Type": "application/json",
-            authorization: `Bearer ${token}`
+            authorization: `Bearer ${token}`,
+            "x-session-token": sessionToken as string,
         },
         body: data ? JSON.stringify(data) : null
     })

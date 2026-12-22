@@ -75,7 +75,7 @@ const generalItems = [
     },
 ];
 
-function AdminDashboardContent({children,}: {children: ReactNode;}) {
+function AdminDashboardContent({ children, }: { children: ReactNode; }) {
 
     const pathname = usePathname();
     const router = useRouter();
@@ -147,9 +147,7 @@ function AdminDashboardContent({children,}: {children: ReactNode;}) {
             </div>
         );
     }
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
+
     return (
         <div className="min-h-screen bg-background">
 

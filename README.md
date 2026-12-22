@@ -76,7 +76,7 @@ versions.
 Clone the client repository:
 
 ``` bash
-git clone https://github.com/sazidbinmostafa/PizzaHub
+git clone https://github.com/sazidbinmostafa/PizzaHub.git
 cd PizzaHub
 ```
 
@@ -91,7 +91,27 @@ npm install
 Create a `.env.local` file in the client project root:
 
 ``` env
-NEXT_PUBLIC_API_URL=http://localhost:5000
+# Application
+NEXT_PUBLIC_APP_URL=YOUR-CLIENT-URL
+NEXT_PUBLIC_API_URL=YOUR-Server-URL
+
+# Better Auth
+BETTER_AUTH_SECRET=YOUR-BETTER-AUTH-SECRET
+BETTER_AUTH_URL=YOUR-CLIENT-URL
+
+# MongoDB
+MONGODB_URI=YOUR-MONGODB-URI
+
+# ImgBB
+IMGBB_API_KEY=YOUR-IMGBB-API-KEY
+
+# Google OAuth
+GOOGLE_CLIENT_ID=YOUR-GOOLGE-cLIENT-ID 
+GOOGLE_CLIENT_SECRET=YOUR-GOOGLE-CLIENT-SECRET
+
+# Stripe
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-STRIPE-KEY
+STRIPE_SECRET_KEY=YOUR-STRIPE-SECRET-KEY
 ```
 
 Set `NEXT_PUBLIC_API_URL` to your deployed backend URL when using the

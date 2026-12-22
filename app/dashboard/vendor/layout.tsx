@@ -98,9 +98,7 @@ function VendorDashboardContent({
         navItems.find((item) => checkActive(item.href))?.label ??
         (pathname === "/profile" ? "Account Settings" : "Vendor Workspace");
 
-    if (!isPending) {
-        requireClientRole(session, "vendor")
-    }
+    
 
     return (
         <div className="min-h-screen bg-background">
