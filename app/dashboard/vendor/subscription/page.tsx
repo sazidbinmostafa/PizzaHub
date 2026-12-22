@@ -14,7 +14,7 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClientFetch} from "@/lib/core/client";
 
 interface Vendor {
     vendorId: string;

@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
-import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, protectedMutation } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 

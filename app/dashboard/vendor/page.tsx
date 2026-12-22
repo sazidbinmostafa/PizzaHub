@@ -24,7 +24,7 @@ import {
     Pizza,
     CalendarDays,
 } from "lucide-react";
-import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClientFetch } from "@/lib/core/client";
 
 type OrderStatus = "pending" | "accepted" | "rejected" | "cancelled";
 

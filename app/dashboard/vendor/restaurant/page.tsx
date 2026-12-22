@@ -32,7 +32,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
-import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, protectedMutation } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;

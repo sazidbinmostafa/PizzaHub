@@ -24,7 +24,7 @@ import {
     Phone,
     Inbox,
 } from "lucide-react";
-import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, protectedMutation } from "@/lib/core/client";
 
 type OrderStatus = "pending" | "accepted" | "rejected" | "cancelled";
 type FilterStatus = "all" | OrderStatus;

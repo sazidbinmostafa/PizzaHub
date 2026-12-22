@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, protectedMutation } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;

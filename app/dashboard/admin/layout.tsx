@@ -32,7 +32,6 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@/components/ui/sheet";
-import { requireClientRole } from "@/lib/core/client";
 
 const navItems = [
     {

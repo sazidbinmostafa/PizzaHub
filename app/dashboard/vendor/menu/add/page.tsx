@@ -34,7 +34,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { getMenuItemsCount } from "@/app/api/application";
-import { authClientFetch, protectedMutation, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, protectedMutation} from "@/lib/core/client";
 
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;

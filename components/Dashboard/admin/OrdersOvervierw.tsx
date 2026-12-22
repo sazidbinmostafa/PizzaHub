@@ -40,7 +40,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { authClient } from "@/lib/auth-client";
 import { redirect } from "next/navigation";
-import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClientFetch } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 

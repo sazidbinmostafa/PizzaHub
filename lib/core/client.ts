@@ -66,11 +66,5 @@ export const protectedMutation = async (session: Session, api: string, method: s
     return response
 }
 
-export const requireClientRole = async (session: Session, role: string) => {
-    if (!session || session.user.role !== role || session.user.isBlocked) {
-        redirect("/unauthorized")
-    }
-    return session;
-}
 
 

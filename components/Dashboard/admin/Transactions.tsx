@@ -20,7 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { redirect } from "next/navigation";
-import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClientFetch, } from "@/lib/core/client";
 
 type TransactionStatus = "paid" | "pending" | "failed" | "other";
 
@@ -164,7 +164,7 @@ async function getAdminData() {
             : undefined,
     }));
 
-    return enrichedTransactions;
+    if(!isPending) return enrichedTransactions;
 }
 
 export default function Transactions() {
@@ -182,7 +182,7 @@ export default function Transactions() {
                     return redirect("/")
                 }
                 const data = await getAdminData();
-                setTransactions(data);
+                setTransactions(data ?? []);
             } catch (error) {
                 console.error("Transaction fetch error:", error);
                 toast.error("Could not load transactions.");
@@ -200,7 +200,7 @@ export default function Transactions() {
 
         try {
             const data = await getAdminData();
-            setTransactions(data);
+            setTransactions(data ?? []);
             toast.success("Transactions updated.");
         } catch (error) {
             console.error("Transaction refresh error:", error);

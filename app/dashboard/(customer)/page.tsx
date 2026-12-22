@@ -62,7 +62,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { redirect } from "next/navigation";
-import { authClientFetch, requireClientRole } from "@/lib/core/client";
+import { authClientFetch } from "@/lib/core/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -419,7 +419,7 @@ export default function CustomerDashboard() {
         );
     }
 
-    requireClientRole(session, "customer")
+    
     return (
         <div className="min-h-screen bg-background">
             <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
