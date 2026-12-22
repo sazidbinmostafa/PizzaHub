@@ -282,9 +282,6 @@ export default function RestaurantProfilePage() {
 
     const canEdit = editMode;
 
-    if(!isPending){
-        requireClientRole(session, "vendor")
-    }
 
     return (
         <div className="mx-auto max-w-5xl space-y-8 pb-10">

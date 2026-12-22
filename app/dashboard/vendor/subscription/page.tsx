@@ -100,9 +100,7 @@ export default function VendorSubscriptionPage() {
             </div>
         );
     }
-    if(!isPending){
-        requireClientRole(session, "vendor")
-    }
+
     return (
         <div className="mx-auto w-full max-w-5xl space-y-8 pb-12">
 

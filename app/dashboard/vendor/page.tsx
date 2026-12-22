@@ -283,10 +283,6 @@ export default function VendorDashboardPage() {
         );
     }
 
-    if(!isPending){
-        requireClientRole(session, "vendor")
-    }
-
     return (
         <div className="mx-auto max-w-6xl space-y-8 pb-12">
             {/* Welcome Banner */}

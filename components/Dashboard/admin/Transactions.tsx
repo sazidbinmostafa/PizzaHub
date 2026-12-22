@@ -258,9 +258,6 @@ export default function Transactions() {
         };
     }, [transactions]);
 
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
 
     return (
         <div className="space-y-8 max-w-6xl mx-auto">

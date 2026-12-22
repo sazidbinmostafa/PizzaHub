@@ -185,10 +185,6 @@ export default function OrdersOverview() {
         return `$${price.toFixed(2)}`;
     };
 
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
-
     return (
         <div className="space-y-8 mx-auto max-w-7xl">
             {/* Header */}

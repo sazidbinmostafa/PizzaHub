@@ -447,9 +447,7 @@ export default function VendorMenuPage() {
       </div>
     );
   }
-  if(!isPending){
-        requireClientRole(session, "vendor")
-    }
+
   return (
     <div className="mx-auto max-w-6xl space-y-8">
 

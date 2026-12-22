@@ -361,9 +361,7 @@ export default function VendorOrdersPage() {
             </div>
         );
     }
-    if(!isPending){
-        requireClientRole(session, "vendor")
-    }
+
     return (
         <div className="mx-auto w-full max-w-6xl space-y-8 pb-12">
             {/* Header */}

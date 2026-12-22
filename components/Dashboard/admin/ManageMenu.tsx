@@ -272,9 +272,7 @@ export default function ManageMenu() {
         },
     ];
 
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
+
 
     return (
         <div className="space-y-8 max-w-7xl mx-auto px-5">

@@ -165,9 +165,7 @@ export default function ManageUsers() {
     const totalCustomers = users.filter((user) => user.role === "customer").length;
     const blockedUsers = users.filter((user) => user.isBlocked).length;
 
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
+
 
     return (
         <div className="space-y-8 my-8 max-w-7xl mx-auto">

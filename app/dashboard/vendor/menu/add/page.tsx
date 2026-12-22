@@ -463,9 +463,6 @@ export default function AddMenuItemPage() {
     );
   }
 
-  if(!isPending){
-        requireClientRole(session, "vendor")
-    }
   // Restaurant profile exists: show the Add Menu Item form.
   return (
     <div className="mx-auto max-w-5xl space-y-8">

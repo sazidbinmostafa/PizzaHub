@@ -195,10 +195,6 @@ export default function AdminDashboardOverview() {
         loadStats();
     }, [session]);
 
-    if(!isPending){
-        requireClientRole(session, "admin")
-    }
-
     return (
         <div className="space-y-8 my-8 max-w-7xl mx-auto">
             {/* Page Heading */}

@@ -341,9 +341,7 @@ export default function EditMenuItemPage() {
             </div>
         );
     }
-    if(!isPending){
-        requireClientRole(session, "vendor")
-    }
+
     return (
         <div className="mx-auto w-full max-w-5xl space-y-7 pb-12">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
